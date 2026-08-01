@@ -22,27 +22,29 @@
 ### Pages Completed
 - [x] HomePage - Dashboard with MarketIndices, TopGainers, TopLosers, SectorPerformance
 - [x] StockPage - Stock detail with header, chart, fundamentals, actions
+- [x] WatchlistsPage - Watchlist management with sidebar, table, create dialog
 - [x] NotFoundPage - 404 page
+- [x] StockNotFound - Stock not found with ASCII bull vs bear art and "Did you mean" suggestions
 
 ### Components Built
 - [x] **Dashboard**: WidgetCard, StockQuoteRow, MarketIndices, TopGainers, TopLosers, SectorPerformance
-- [x] **Stock**: StockHeader, StockChart, StockFundamentals, StockActions
+- [x] **Stock**: StockHeader, StockChart, StockFundamentals, StockActions, StockNotFound
+- [x] **Watchlist**: WatchlistHeader, WatchlistTable, CreateWatchlistDialog, WatchlistSidebar
 - [x] **Common**: LoadingSkeleton (16 variants), SearchAutocomplete, ThemeProvider
 
 ---
 
-## Remaining Pages (8 Placeholder Pages)
+## Remaining Pages (7 Placeholder Pages)
 
 | # | Page | Store Ready | Types Ready | Priority |
 |---|------|-------------|-------------|----------|
-| 1 | **WatchlistsPage** | ✅ useWatchlistStore (481 lines) | ✅ watchlist.ts | HIGH |
-| 2 | **NewsPage** | ✅ useNewsStore (245 lines) | ✅ news.ts | HIGH |
-| 3 | **SimulationPage** | ✅ useSimulationStore (657 lines) | ✅ simulation.ts | MEDIUM |
-| 4 | **ScreenerPage** | ⚠️ Store needed | ✅ screener.ts | MEDIUM |
-| 5 | **CalculatorsPage** | ⚠️ Store needed | ✅ stock.ts (SIP types) | MEDIUM |
-| 6 | **HeatmapPage** | ⚠️ Store needed | ✅ chart.ts (heatmap types) | LOW |
-| 7 | **IpoPage** | ⚠️ Store needed | ⚠️ Types needed | LOW |
-| 8 | **SettingsPage** | ✅ useThemeStore + useAppStore | ✅ theme.ts | LOW |
+| 1 | **NewsPage** | ✅ useNewsStore (245 lines) | ✅ news.ts | HIGH |
+| 2 | **SimulationPage** | ✅ useSimulationStore (657 lines) | ✅ simulation.ts | MEDIUM |
+| 3 | **ScreenerPage** | ⚠️ Store needed | ✅ screener.ts | MEDIUM |
+| 4 | **CalculatorsPage** | ⚠️ Store needed | ✅ stock.ts (SIP types) | MEDIUM |
+| 5 | **HeatmapPage** | ⚠️ Store needed | ✅ chart.ts (heatmap types) | LOW |
+| 6 | **IpoPage** | ⚠️ Store needed | ⚠️ Types needed | LOW |
+| 7 | **SettingsPage** | ✅ useThemeStore + useAppStore | ✅ theme.ts | LOW |
 
 ---
 
@@ -67,6 +69,10 @@
 ### Minor Issues
 - [ ] `useAlertStore` not exported from `store/index.ts` barrel file
 - [ ] `SearchAutocomplete` uses hardcoded MOCK_SUGGESTIONS (16 stocks)
+
+### Known UX Issues
+- [ ] **Search suggestions break after hitting error page** - After navigating to an invalid stock URL (e.g., `/stock/XYZ123`), the search autocomplete dropdown stops appearing for subsequent searches. Requires page refresh to restore functionality. Root cause: likely related to React Router navigation clearing component state or lazy-loaded component not re-mounting properly.
+- [ ] **"Did you mean" suggestions use basic fuzzy matching** - The `findSimilarStocks` function uses character sequence matching which can produce unexpected results for very short queries (1-2 chars). Needs tuning or a proper fuzzy search library.
 
 ---
 
@@ -102,6 +108,13 @@
 | `1333742` → `9a9077a` | feat/dashboard-widgets → master | feat(dashboard): widget components |
 | `4170f94` | feat/stock-page → master | feat(stock): stock detail page |
 | `964a3cc` | master | Merge feat/stock-page |
+| `5c7405e` | feat/watchlists-page | feat(watchlists): watchlist management page |
+| `6a74827` | feat/watchlists-page | docs: add progress tracking file |
+| `3b6cf09` | feat/watchlists-page | fix(search): add autocomplete to desktop search |
+| `418c875` | feat/watchlists-page | feat(stock): stock not-found page with ASCII art |
+| `1d280fb` | feat/watchlists-page | fix(search): autocomplete dropdown closing prematurely |
+| `9012d3a` | feat/watchlists-page | fix: add missing mock stocks and fix search state |
+| `20d561c` | feat/watchlists-page | feat(search): add "Did you mean" fuzzy matching |
 
 ---
 
