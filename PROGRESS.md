@@ -50,16 +50,22 @@
 
 ## Known Issues
 
-### TypeScript Errors (Pre-existing)
-- [ ] `CommandPalette.tsx:262` - Property 'items' does not exist on type 'CommandItem'
-- [ ] `Header.tsx:39` - 'commandPaletteOpen' declared but never read
-- [ ] `Header.tsx:41` - 'shortcutsHelpOpen' declared but never read
-- [ ] `Header.tsx:48` - 'setColorScheme' declared but never read
-- [ ] `MainLayout.tsx:5` - 'Navigate' imported but never used
-- [ ] `Sidebar.tsx:8-15` - Multiple unused imports (LayoutDashboard, BookOpen, Search, etc.)
-- [ ] `Sidebar.tsx:33` - 'setSidebarOpen' declared but never read
-- [ ] `routes.tsx:9` - 'Outlet' imported but never used
-- [ ] `NotFoundPage.tsx:6` - 'Search' imported but never used
+### TypeScript Errors — FIXED in `efd136d`
+- [x] `CommandPalette.tsx:262` - Property 'items' does not exist on type 'CommandItem'
+- [x] `Header.tsx:39` - 'commandPaletteOpen' declared but never read
+- [x] `Header.tsx:41` - 'shortcutsHelpOpen' declared but never read
+- [x] `Header.tsx:48` - 'setColorScheme' declared but never read
+- [x] `MainLayout.tsx:5` - 'Navigate' imported but never used
+- [x] `Sidebar.tsx:8-15` - Multiple unused imports (LayoutDashboard, BookOpen, Search, etc.)
+- [x] `Sidebar.tsx:33` - 'setSidebarOpen' declared but never read
+- [x] `routes.tsx:9` - 'Outlet' imported but never used
+- [x] `NotFoundPage.tsx:6` - 'Search' imported but never used
+
+### Build Issue (Pre-existing, unfixed)
+- [ ] `npm run build` fails with `Invalid empty selector` from LightningCSS minification
+  in `src/styles/animations.css:1014` (the `*` / `*::before` / `*::after` selectors
+  inside `@media (prefers-reduced-motion: reduce)`). Dev server works fine. Documented
+  in `.claude/skills/run-frontend/SKILL.md` Gotchas section.
 
 ### Missing Infrastructure
 - [ ] **No API layer** - `src/services/` is empty (axios + react-query installed but unused)
@@ -115,6 +121,9 @@
 | `1d280fb` | feat/watchlists-page | fix(search): autocomplete dropdown closing prematurely |
 | `9012d3a` | feat/watchlists-page | fix: add missing mock stocks and fix search state |
 | `20d561c` | feat/watchlists-page | feat(search): add "Did you mean" fuzzy matching |
+| `a09864c` | master | docs: update progress with known search issue and recent commits |
+| `efd136d` | feat/add-claude-skill-fix-tsc-errors | fix(ts): clear all pre-existing TSC errors + add run-frontend Claude skill |
+| `9765232` | feat/add-claude-skill-fix-tsc-errors → master | chore(skill): clean up skill (remove stray screenshot, gitignore runtime outputs, cross-platform SKILL.md) |
 
 ---
 
