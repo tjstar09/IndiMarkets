@@ -1,0 +1,115 @@
+import { useState, useMemo } from 'react';
+import { IndianRupee } from 'lucide-react';
+import { formatINR } from '@/utils/formatters';
+import type { LumpsumInput, LumpsumResult } from '@/types/stock';
+
+function calculateLumpsum(input: LumpsumInput): LumpsumResult {
+  const r = input.expectedReturn / 100;
+  const n = input.timePeriod;
+  const totalValue = input.initialInvestment * Math.pow(1 + r, n);
+
+  const yearlyBreakdown: LumpsumResult['yearlyBreakdown'] = [];
+  for (let year = 1; year <= n; year++) {
+    const value = input.initialInvestment * Math.pow(1 + r, year);
+    yearlyBreakdown.push({ year, value, returns: value - input.initialInvestment });
+  }
+
+  const inflationAdjusted = input.inflationRate
+    ? {
+        totalValue: totalValue / Math.pow(1 + input.inflationRate / 100, n),
+        purchasingPower: totalValue / Math.pow(1 + input.inflationRate / 100, n),
+      }
+    : undefined;
+
+  return {
+    initialInvestment: input.initialInvestment,
+    estimatedReturns: totalValue - input.initialInvestment,
+    totalValue,
+    yearlyBreakdown,
+    inflationAdjusted,
+  };
+}
+
+export function LumpsumCalculator() {
+  const [input, setInput] = useState<LumpsumInput>({
+    initialInvestment: 500000,
+    expectedReturn: 12,
+    timePeriod: 10,
+    inflationRate: 0,
+  });
+
+  const result = useMemo(() => calculateLumpsum(input), [input]);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-3">
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Initial Investment</label>
+          <div className="relative">
+            <IndianRupee className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <input
+              type="number"
+              value={input.initialInvestment}
+              onChange={(e) => setInput({ ...input, initialInvestment: Number(e.target.value) })}
+              className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Expected Return (% p.a.)</label>
+          <input
+            type="number"
+            value={input.expectedReturn}
+            onChange={(e) => setInput({ ...input, expectedReturn: Number(e.target.value) })}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"
+          />
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">Time Period (Years)</label>
+          <input
+            type="number"
+            value={input.timePeriod}
+            onChange={(e) => setInput({ ...input, timePeriod: Number(e.target.value) })}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-muted/30">
+        <div>
+          <p className="text-xs text-muted-foreground">Invested</p>
+          <p className="text-lg font-bold">{formatINR(result.initialInvestment)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Returns</p>
+          <p className="text-lg font-bold text-green-500">{formatINR(result.estimatedReturns)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">Total Value</p>
+          <p className="text-lg font-bold text-primary">{formatINR(result.totalValue)}</p>
+        </div>
+      </div>
+
+      <div className="max-h-64 overflow-y-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="px-2 py-1.5 text-left text-muted-foreground">Year</th>
+              <th className="px-2 py-1.5 text-right text-muted-foreground">Returns</th>
+              <th className="px-2 py-1.5 text-right text-muted-foreground">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.yearlyBreakdown.map((row) => (
+              <tr key={row.year} className="border-b border-border/50">
+                <td className="px-2 py-1.5 font-medium">{row.year}</td>
+                <td className="px-2 py-1.5 text-right text-green-500">{formatINR(row.returns)}</td>
+                <td className="px-2 py-1.5 text-right font-medium">{formatINR(row.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
