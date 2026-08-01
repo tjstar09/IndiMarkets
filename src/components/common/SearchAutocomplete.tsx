@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useDebounce } from '@/hooks/useDebounce';
+import { findSimilarStocks } from '@/data/stocks';
 
 interface StockSuggestion {
   symbol: string;
@@ -168,9 +169,35 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
           </li>
         </>
       ) : (
-        <li className="px-3 py-4 text-center">
-          <p className="text-sm text-muted-foreground">No stocks found for &quot;{debouncedQuery}&quot;</p>
-          <p className="text-xs text-muted-foreground mt-1">Try a different symbol or company name</p>
+        <li className="px-3 py-3">
+          <p className="text-sm text-muted-foreground mb-2">
+            No exact match for &quot;{debouncedQuery}&quot;
+          </p>
+          {(() => {
+            const similar = findSimilarStocks(debouncedQuery, 3);
+            if (similar.length > 0) {
+              return (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-2">Did you mean:</p>
+                  <div className="space-y-1">
+                    {similar.map((stock) => (
+                      <button
+                        key={stock.symbol}
+                        onClick={() => onSelect(stock.symbol)}
+                        className="flex items-center gap-2 w-full rounded px-2 py-1 text-left hover:bg-accent transition-colors"
+                      >
+                        <span className="font-mono text-xs font-medium text-foreground">{stock.symbol}</span>
+                        <span className="text-xs text-muted-foreground truncate">{stock.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <p className="text-xs text-muted-foreground">Try a different symbol or company name</p>
+            );
+          })()}
         </li>
       )}
     </ul>

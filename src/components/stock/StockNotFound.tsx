@@ -1,16 +1,19 @@
 /**
  * StockNotFound - Displayed when a stock symbol is not found
- * Features animated ASCII art of bull vs bear
+ * Features animated ASCII art of bull vs bear and "Did you mean" suggestions
  */
 
 import { Link } from 'react-router-dom';
-import { Search, ArrowLeft } from 'lucide-react';
+import { Search, ArrowLeft, ArrowRight } from 'lucide-react';
+import { findSimilarStocks } from '@/data/stocks';
 
 interface StockNotFoundProps {
   symbol: string;
 }
 
 export function StockNotFound({ symbol }: StockNotFoundProps) {
+  const similarStocks = findSimilarStocks(symbol, 5);
+
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] px-4">
       {/* ASCII Art - Bull vs Bear Fight */}
@@ -59,29 +62,56 @@ export function StockNotFound({ symbol }: StockNotFoundProps) {
         </p>
       </div>
 
-      {/* Suggestions */}
-      <div className="bg-card border border-border rounded-lg p-4 mb-6 max-w-sm w-full">
-        <h3 className="font-medium text-foreground mb-3 flex items-center gap-2">
-          <Search className="h-4 w-4" />
-          Try these popular stocks:
-        </h3>
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            { symbol: 'RELIANCE', name: 'Reliance Industries' },
-            { symbol: 'TCS', name: 'Tata Consultancy' },
-            { symbol: 'INFY', name: 'Infosys' },
-            { symbol: 'HDFCBANK', name: 'HDFC Bank' },
-          ].map((stock) => (
-            <Link
-              key={stock.symbol}
-              to={`/stock/${stock.symbol}`}
-              className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent hover:border-primary transition-colors"
-            >
-              <span className="font-mono font-medium">{stock.symbol}</span>
-            </Link>
-          ))}
+      {/* Did You Mean Suggestions */}
+      {similarStocks.length > 0 && (
+        <div className="bg-card border border-primary/30 rounded-lg p-4 mb-6 max-w-md w-full">
+          <h3 className="font-medium text-foreground mb-3">
+            Did you mean?
+          </h3>
+          <div className="space-y-2">
+            {similarStocks.map((stock) => (
+              <Link
+                key={stock.symbol}
+                to={`/stock/${stock.symbol}`}
+                className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5 hover:bg-accent hover:border-primary transition-colors group"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="font-mono font-semibold text-foreground">{stock.symbol}</span>
+                  <span className="text-sm text-muted-foreground">{stock.name}</span>
+                  <span className="text-xs px-1.5 py-0.5 bg-muted rounded text-muted-foreground">{stock.exchange}</span>
+                </div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Popular Stocks Fallback */}
+      {similarStocks.length === 0 && (
+        <div className="bg-card border border-border rounded-lg p-4 mb-6 max-w-sm w-full">
+          <h3 className="font-medium text-foreground mb-3 flex items-center gap-2">
+            <Search className="h-4 w-4" />
+            Try these popular stocks:
+          </h3>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { symbol: 'RELIANCE', name: 'Reliance Industries' },
+              { symbol: 'TCS', name: 'Tata Consultancy' },
+              { symbol: 'INFY', name: 'Infosys' },
+              { symbol: 'HDFCBANK', name: 'HDFC Bank' },
+            ].map((stock) => (
+              <Link
+                key={stock.symbol}
+                to={`/stock/${stock.symbol}`}
+                className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent hover:border-primary transition-colors"
+              >
+                <span className="font-mono font-medium">{stock.symbol}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Back Button */}
       <Link
