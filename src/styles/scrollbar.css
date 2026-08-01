@@ -1,0 +1,134 @@
+/**
+ * Custom Scrollbar Styles
+ * Consistent scrollbar styling across all themes
+ */
+
+/* Webkit-based browsers (Chrome, Safari, Edge) */
+::-webkit-scrollbar {
+  width: var(--scrollbar-width);
+  height: var(--scrollbar-width);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: var(--scrollbar-radius);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--scrollbar-radius);
+  border: 2px solid var(--scrollbar-track);
+  min-height: 40px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--color-border-strong);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Thin scrollbar variant for compact spaces */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  border: 1px solid var(--scrollbar-track);
+}
+
+/* Hidden scrollbar but still scrollable */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Horizontal scrollbar for tables */
+.table-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  min-width: 60px;
+}
+
+/* Sidebar scrollbar */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-border-secondary);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-strong);
+}
+
+/* Modal/Dialog scrollbar */
+.modal-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.modal-scroll::-webkit-scrollbar-track {
+  background: var(--color-bg-modal);
+}
+
+/* Chart container scrollbar */
+.chart-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.chart-scroll::-webkit-scrollbar-track {
+  background: var(--chart-bg);
+}
+
+.chart-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-chart-crosshair);
+  border: 2px solid var(--chart-bg);
+}
+
+/* Toast container scrollbar */
+.toast-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+/* Dropdown scrollbar */
+.dropdown-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dropdown-scroll::-webkit-scrollbar-track {
+  background: var(--color-bg-modal);
+}
+
+/* Command palette scrollbar */
+.command-palette-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.command-palette-scroll::-webkit-scrollbar-track {
+  background: var(--color-bg-modal);
+}
+
+.command-palette-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-border-secondary);
+  border: 2px solid var(--color-bg-modal);
+}

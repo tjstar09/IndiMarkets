@@ -1,0 +1,957 @@
+/**
+ * TradingView Lightweight Charts Theme Overrides
+ * Ensures charts match the IndiMarkets theme system
+ */
+
+/* ============================================
+ * CHART CONTAINER
+ * ============================================ */
+
+.tv-lightweight-charts {
+  background-color: var(--chart-bg) !important;
+  font-family: var(--font-family-mono) !important;
+  color: var(--color-chart-text) !important;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+/* Force dark/light theme on chart */
+[data-theme="dark"] .tv-lightweight-charts {
+  background-color: #0B0E11 !important;
+}
+
+[data-theme="light"] .tv-lightweight-charts {
+  background-color: #FFFFFF !important;
+}
+
+/* ============================================
+ * GRID LINES
+ * ============================================ */
+
+.tv-lightweight-charts .pane-legend {
+  color: var(--color-chart-text) !important;
+}
+
+.tv-lightweight-charts .grid {
+  stroke: var(--chart-grid) !important;
+}
+
+.tv-lightweight-charts .grid.vert-lines,
+.tv-lightweight-charts .grid.horz-lines {
+  stroke: var(--chart-grid) !important;
+}
+
+/* ============================================
+ * CROSSHAIR
+ * ============================================ */
+
+.tv-lightweight-charts .crosshair {
+  stroke: var(--chart-crosshair) !important;
+  stroke-dasharray: 4 4 !important;
+}
+
+.tv-lightweight-charts .crosshair-horz,
+.tv-lightweight-charts .crosshair-vert {
+  stroke: var(--chart-crosshair) !important;
+}
+
+.tv-lightweight-charts .crosshair-label {
+  background-color: var(--chart-crosshair-bg) !important;
+  color: var(--chart-crosshair-text) !important;
+  border: 1px solid var(--color-border-primary) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: var(--spacing-xs) var(--spacing-sm) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+/* ============================================
+ * PRICE SCALE (Y-AXIS)
+ * ============================================ */
+
+.tv-lightweight-charts .price-scale {
+  background-color: var(--chart-bg) !important;
+  border-color: var(--color-border-primary) !important;
+  color: var(--color-chart-text) !important;
+}
+
+.tv-lightweight-charts .price-scale .label {
+  color: var(--color-chart-text) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+  padding: var(--spacing-xs) var(--spacing-sm) !important;
+}
+
+.tv-lightweight-charts .price-scale .mark {
+  stroke: var(--chart-grid) !important;
+}
+
+/* Price line */
+.tv-lightweight-charts .price-line {
+  stroke: var(--chart-price-line) !important;
+  stroke-dasharray: 4 4 !important;
+  stroke-width: 1px !important;
+}
+
+.tv-lightweight-charts .price-line-label {
+  background-color: var(--chart-price-line) !important;
+  color: var(--color-text-inverse) !important;
+  border-radius: var(--radius-xs) !important;
+  padding: var(--spacing-xs) var(--spacing-sm) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-xs) !important;
+}
+
+/* ============================================
+ * TIME SCALE (X-AXIS)
+ * ============================================ */
+
+.tv-lightweight-charts .time-scale {
+  background-color: var(--chart-bg) !important;
+  border-color: var(--color-border-primary) !important;
+  color: var(--color-chart-text) !important;
+}
+
+.tv-lightweight-charts .time-scale .label {
+  color: var(--color-chart-text) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+  padding: var(--spacing-xs) var(--spacing-sm) !important;
+}
+
+.tv-lightweight-charts .time-scale .mark {
+  stroke: var(--chart-grid) !important;
+}
+
+/* ============================================
+ * SERIES (CANDLESTICKS, LINES, AREA)
+ * ============================================ */
+
+/* Candlestick Series */
+.tv-lightweight-charts .candlestick.up {
+  border-color: var(--color-market-up) !important;
+  background-color: var(--color-market-up) !important;
+}
+
+.tv-lightweight-charts .candlestick.down {
+  border-color: var(--color-market-down) !important;
+  background-color: var(--color-market-down) !important;
+}
+
+.tv-lightweight-charts .candlestick.up .wick {
+  stroke: var(--color-market-up) !important;
+}
+
+.tv-lightweight-charts .candlestick.down .wick {
+  stroke: var(--color-market-down) !important;
+}
+
+/* Hollow Candles */
+.tv-lightweight-charts .hollow-candlestick.up {
+  border-color: var(--color-market-up) !important;
+  background-color: transparent !important;
+}
+
+.tv-lightweight-charts .hollow-candlestick.down {
+  border-color: var(--color-market-down) !important;
+  background-color: var(--color-market-down) !important;
+}
+
+/* Line Series */
+.tv-lightweight-charts .line-series {
+  stroke: var(--color-indicator-1) !important;
+  stroke-width: 2px !important;
+}
+
+.tv-lightweight-charts .line-series.up {
+  stroke: var(--color-market-up) !important;
+}
+
+.tv-lightweight-charts .line-series.down {
+  stroke: var(--color-market-down) !important;
+}
+
+/* Area Series */
+.tv-lightweight-charts .area-series {
+  stroke: var(--color-indicator-1) !important;
+  stroke-width: 2px !important;
+}
+
+.tv-lightweight-charts .area-series-fill {
+  fill: var(--color-accent-light) !important;
+}
+
+/* OHLC Series */
+.tv-lightweight-charts .ohlc.up {
+  stroke: var(--color-market-up) !important;
+}
+
+.tv-lightweight-charts .ohlc.down {
+  stroke: var(--color-market-down) !important;
+}
+
+/* Baseline Series */
+.tv-lightweight-charts .baseline-series {
+  stroke: var(--color-accent) !important;
+  stroke-width: 2px !important;
+}
+
+.tv-lightweight-charts .baseline-series.top-fill {
+  fill: var(--color-success-light) !important;
+}
+
+.tv-lightweight-charts .baseline-series.bottom-fill {
+  fill: var(--color-error-light) !important;
+}
+
+/* Volume Series */
+.tv-lightweight-charts .volume.up {
+  fill: var(--color-volume-up) !important;
+}
+
+.tv-lightweight-charts .volume.down {
+  fill: var(--color-volume-down) !important;
+}
+
+/* Histogram Series */
+.tv-lightweight-charts .histogram.up {
+  fill: var(--color-volume-up) !important;
+  stroke: var(--color-market-up) !important;
+}
+
+.tv-lightweight-charts .histogram.down {
+  fill: var(--color-volume-down) !important;
+  stroke: var(--color-market-down) !important;
+}
+
+/* ============================================
+ * INDICATOR SERIES COLORS
+ * ============================================ */
+
+.tv-lightweight-charts .series-indicator-1 {
+  stroke: var(--color-indicator-1) !important;
+}
+
+.tv-lightweight-charts .series-indicator-2 {
+  stroke: var(--color-indicator-2) !important;
+}
+
+.tv-lightweight-charts .series-indicator-3 {
+  stroke: var(--color-indicator-3) !important;
+}
+
+.tv-lightweight-charts .series-indicator-4 {
+  stroke: var(--color-indicator-4) !important;
+}
+
+.tv-lightweight-charts .series-indicator-5 {
+  stroke: var(--color-indicator-5) !important;
+}
+
+.tv-lightweight-charts .series-indicator-6 {
+  stroke: var(--color-indicator-6) !important;
+}
+
+.tv-lightweight-charts .series-indicator-7 {
+  stroke: var(--color-indicator-7) !important;
+}
+
+.tv-lightweight-charts .series-indicator-8 {
+  stroke: var(--color-indicator-8) !important;
+}
+
+/* ============================================
+ * DRAWING TOOLS
+ * ============================================ */
+
+.tv-lightweight-charts .drawing-line {
+  stroke: var(--color-accent) !important;
+  stroke-width: 2px !important;
+}
+
+.tv-lightweight-charts .drawing-line:hover {
+  stroke-width: 3px !important;
+}
+
+.tv-lightweight-charts .drawing-line.selected {
+  stroke: var(--color-warning) !important;
+  stroke-width: 3px !important;
+}
+
+/* Trend lines */
+.tv-lightweight-charts .trend-line {
+  stroke: var(--color-accent) !important;
+  stroke-width: 2px !important;
+  stroke-dasharray: 0 !important;
+}
+
+/* Horizontal lines */
+.tv-lightweight-charts .horizontal-line {
+  stroke: var(--color-warning) !important;
+  stroke-width: 1px !important;
+  stroke-dasharray: 8 4 !important;
+}
+
+/* Vertical lines */
+.tv-lightweight-charts .vertical-line {
+  stroke: var(--color-warning) !important;
+  stroke-width: 1px !important;
+  stroke-dasharray: 8 4 !important;
+}
+
+/* Ray lines */
+.tv-lightweight-charts .ray-line {
+  stroke: var(--color-info) !important;
+  stroke-width: 1px !important;
+  stroke-dasharray: 4 2 !important;
+}
+
+/* Parallel channel */
+.tv-lightweight-charts .parallel-channel {
+  stroke: var(--color-indicator-5) !important;
+  stroke-width: 1px !important;
+  fill: rgba(156, 39, 176, 0.1) !important;
+}
+
+/* Fibonacci */
+.tv-lightweight-charts .fibonacci-retracement,
+.tv-lightweight-charts .fibonacci-extension {
+  stroke: var(--color-indicator-5) !important;
+  stroke-width: 1px !important;
+}
+
+.tv-lightweight-charts .fibonacci-level {
+  stroke: var(--color-indicator-5) !important;
+  stroke-width: 1px !important;
+  stroke-dasharray: 4 4 !important;
+}
+
+.tv-lightweight-charts .fibonacci-level .level-text {
+  fill: var(--color-indicator-5) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-xs) !important;
+}
+
+/* Shapes */
+.tv-lightweight-charts .rectangle,
+.tv-lightweight-charts .ellipse {
+  stroke: var(--color-accent) !important;
+  stroke-width: 2px !important;
+  fill: var(--color-accent-light) !important;
+}
+
+.tv-lightweight-charts .rectangle.selected,
+.tv-lightweight-charts .ellipse.selected {
+  stroke: var(--color-warning) !important;
+  stroke-width: 3px !important;
+}
+
+/* Text annotations */
+.tv-lightweight-charts .text-annotation {
+  fill: var(--color-text-primary) !important;
+  font-family: var(--font-family-sans) !important;
+  font-size: var(--font-size-sm) !important;
+}
+
+.tv-lightweight-charts .text-annotation.background {
+  fill: var(--color-bg-modal) !important;
+  stroke: var(--color-border-primary) !important;
+  stroke-width: 1px !important;
+}
+
+/* ============================================
+ * PANE SEPARATORS
+ * ============================================ */
+
+.tv-lightweight-charts .pane-separator {
+  background-color: var(--color-border-primary) !important;
+  height: 1px !important;
+}
+
+.tv-lightweight-charts .pane-separator:hover {
+  background-color: var(--color-border-focus) !important;
+  height: 2px !important;
+  cursor: row-resize !important;
+}
+
+/* ============================================
+ * WATERMARK
+ * ============================================ */
+
+.tv-lightweight-charts .watermark {
+  color: var(--chart-watermark) !important;
+  font-family: var(--font-family-display) !important;
+  font-weight: var(--font-weight-bold) !important;
+  font-size: var(--font-size-3xl) !important;
+  opacity: 0.05 !important;
+  pointer-events: none !important;
+}
+
+/* ============================================
+ * LEGEND
+ * ============================================ */
+
+.tv-lightweight-charts .pane-legend {
+  background-color: var(--color-bg-overlay) !important;
+  border-radius: var(--radius-md) !important;
+  padding: var(--spacing-sm) var(--spacing-md) !important;
+  border: 1px solid var(--color-border-primary) !important;
+}
+
+.tv-lightweight-charts .pane-legend .series-title {
+  color: var(--color-text-primary) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+  font-weight: var(--font-weight-medium) !important;
+}
+
+.tv-lightweight-charts .pane-legend .value {
+  color: var(--color-text-primary) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+}
+
+/* ============================================
+ * TOOLTIP (Hover on series)
+ * ============================================ */
+
+.tv-lightweight-charts .series-tooltip {
+  background-color: var(--color-bg-modal) !important;
+  border: 1px solid var(--color-border-primary) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: var(--spacing-sm) var(--spacing-md) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+  color: var(--color-text-primary) !important;
+}
+
+/* ============================================
+ * SCROLLBAR (Chart specific)
+ * ============================================ */
+
+.tv-lightweight-charts .scrollbar {
+  background: transparent !important;
+}
+
+.tv-lightweight-charts .scrollbar-thumb {
+  background: var(--color-chart-crosshair) !important;
+  border-radius: var(--scrollbar-radius) !important;
+}
+
+.tv-lightweight-charts .scrollbar-thumb:hover {
+  background: var(--color-border-strong) !important;
+}
+
+/* ============================================
+ * RESPONSIVE ADJUSTMENTS
+ * ============================================ */
+
+@media (max-width: 768px) {
+  .tv-lightweight-charts .crosshair-label {
+    font-size: var(--font-size-xs) !important;
+    padding: 2px 6px !important;
+  }
+  
+  .tv-lightweight-charts .price-scale .label,
+  .tv-lightweight-charts .time-scale .label {
+    font-size: var(--font-size-xs) !important;
+  }
+  
+  .tv-lightweight-charts .pane-legend .series-title,
+  .tv-lightweight-charts .pane-legend .value {
+    font-size: var(--font-size-xs) !important;
+  }
+}
+
+/* ============================================
+ * HIGH CONTRAST MODE
+ * ============================================ */
+
+.high-contrast .tv-lightweight-charts .candlestick.up {
+  border-color: #00FF00 !important;
+  background-color: #00FF00 !important;
+}
+
+.high-contrast .tv-lightweight-charts .candlestick.down {
+  border-color: #FF0000 !important;
+  background-color: #FF0000 !important;
+}
+
+.high-contrast .tv-lightweight-charts .crosshair-label {
+  border: 2px solid currentColor !important;
+}
+
+.high-contrast .tv-lightweight-charts .price-scale,
+.high-contrast .tv-lightweight-charts .time-scale {
+  border-color: currentColor !important;
+}
+
+/* ============================================
+ * PRINT STYLES
+ * ============================================ */
+
+@media print {
+  .tv-lightweight-charts {
+    background: white !important;
+    color: black !important;
+  }
+  
+  .tv-lightweight-charts .grid {
+    stroke: #CCC !important;
+  }
+  
+  .tv-lightweight-charts .crosshair {
+    display: none !important;
+  }
+}
+
+/* ============================================
+ * UTILITY CLASSES FOR CHART WRAPPER
+ * ============================================ */
+
+.chart-container {
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+  position: relative;
+  background-color: var(--chart-bg);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.chart-container.small {
+  min-height: 200px;
+}
+
+.chart-container.medium {
+  min-height: 300px;
+}
+
+.chart-container.large {
+  min-height: 500px;
+}
+
+.chart-container.full-height {
+  height: 100%;
+  min-height: 100%;
+}
+
+/* Loading state */
+.chart-container.loading::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--chart-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.chart-container.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 3px solid var(--color-border-primary);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  z-index: 11;
+}
+
+/* Error state */
+.chart-container.error::before {
+  content: 'Failed to load chart';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--color-error);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  z-index: 10;
+  text-align: center;
+  padding: var(--spacing-lg);
+}
+
+/* Snapshot/Export button styles */
+.chart-toolbar {
+  position: absolute;
+  top: var(--spacing-sm);
+  right: var(--spacing-sm);
+  display: flex;
+  gap: var(--spacing-xs);
+  z-index: 20;
+  opacity: 0;
+  transition: opacity var(--transition-fast) ease;
+}
+
+.chart-container:hover .chart-toolbar {
+  opacity: 1;
+}
+
+.chart-toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--color-bg-modal);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast) ease;
+}
+
+.chart-toolbar-btn:hover {
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-focus);
+  color: var(--color-text-primary);
+}
+
+.chart-toolbar-btn:active {
+  transform: scale(0.95);
+}
+
+/* Timeframe selector */
+.timeframe-selector {
+  display: flex;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  background: var(--color-bg-modal);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  flex-wrap: wrap;
+}
+
+.timeframe-btn {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast) ease;
+  white-space: nowrap;
+}
+
+.timeframe-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.timeframe-btn.active {
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
+.timeframe-btn.active:hover {
+  background: var(--color-accent-hover);
+}
+
+/* Chart type selector */
+.chart-type-selector {
+  display: flex;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  background: var(--color-bg-modal);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+}
+
+.chart-type-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast) ease;
+}
+
+.chart-type-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.chart-type-btn.active {
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
+/* Indicator legend */
+.indicator-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-bg-overlay);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.indicator-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: color var(--transition-fast) ease;
+}
+
+.indicator-legend-item:hover {
+  color: var(--color-text-primary);
+}
+
+.indicator-legend-item.active {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.indicator-legend-color {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+/* Drawing toolbar */
+.drawing-toolbar {
+  display: flex;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  background: var(--color-bg-modal);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  flex-wrap: wrap;
+}
+
+.drawing-tool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast) ease;
+}
+
+.drawing-tool-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.drawing-tool-btn.active {
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.drawing-tool-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Color picker for drawings */
+.drawing-color-picker {
+  display: flex;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+}
+
+.drawing-color-option {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform var(--transition-fast) ease;
+}
+
+.drawing-color-option:hover {
+  transform: scale(1.1);
+}
+
+.drawing-color-option.active {
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 2px var(--color-bg-modal);
+}
+
+/* Line thickness selector */
+.drawing-thickness-selector {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.drawing-thickness-option {
+  width: 24px;
+  height: 4px;
+  background: var(--color-text-secondary);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all var(--transition-fast) ease;
+}
+
+.drawing-thickness-option:hover {
+  background: var(--color-text-primary);
+}
+
+.drawing-thickness-option.active {
+  background: var(--color-accent);
+}
+
+.drawing-thickness-option.thick {
+  height: 6px;
+}
+
+/* ============================================
+ * RECHARTS OVERRIDES (for widget charts)
+ * ============================================ */
+
+.recharts-wrapper {
+  font-family: var(--font-family-mono) !important;
+}
+
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: var(--chart-grid) !important;
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--color-chart-text) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-xs) !important;
+}
+
+.recharts-tooltip-wrapper {
+  outline: none !important;
+}
+
+.recharts-default-tooltip {
+  background-color: var(--color-bg-modal) !important;
+  border: 1px solid var(--color-border-primary) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: var(--spacing-sm) var(--spacing-md) !important;
+}
+
+.recharts-tooltip-label {
+  color: var(--color-text-secondary) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-xs) !important;
+  padding: 0 !important;
+  margin-bottom: var(--spacing-xs) !important;
+}
+
+.recharts-tooltip-item {
+  color: var(--color-text-primary) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+  padding: 0 !important;
+}
+
+.recharts-legend-wrapper {
+  padding: var(--spacing-sm) !important;
+}
+
+.recharts-legend-item-text {
+  color: var(--color-text-primary) !important;
+  font-family: var(--font-family-sans) !important;
+  font-size: var(--font-size-sm) !important;
+}
+
+.recharts-pie-label-text {
+  fill: var(--color-text-primary) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-sm) !important;
+}
+
+.recharts-reference-line-label {
+  fill: var(--color-text-secondary) !important;
+  font-family: var(--font-family-mono) !important;
+  font-size: var(--font-size-xs) !important;
+}
+
+.recharts-reference-dot {
+  fill: var(--color-accent) !important;
+}
+
+/* Sector heatmap cells */
+.heatmap-cell {
+  transition: transform var(--transition-fast) ease, box-shadow var(--transition-fast) ease;
+}
+
+.heatmap-cell:hover {
+  transform: scale(1.02);
+  box-shadow: var(--shadow-md);
+  z-index: 10;
+}
+
+.heatmap-cell.up {
+  background-color: var(--color-success);
+}
+
+.heatmap-cell.down {
+  background-color: var(--color-error);
+}
+
+.heatmap-cell.unchanged {
+  background-color: var(--color-text-muted);
+}
+
+/* Portfolio allocation chart */
+.allocation-chart .recharts-sector {
+  transition: transform var(--transition-normal) ease;
+}
+
+.allocation-chart .recharts-sector:hover {
+  transform: scale(1.05);
+  transform-origin: center;
+}
+
+/* Equity curve */
+.equity-curve .recharts-line {
+  stroke-width: 2px !important;
+}
+
+.equity-curve .recharts-dot {
+  stroke-width: 2px !important;
+  transition: r var(--transition-fast) ease;
+}
+
+.equity-curve .recharts-dot:hover {
+  r: 6px !important;
+}
+
+/* SIP calculator chart */
+.sip-chart .recharts-area {
+  opacity: 0.3 !important;
+}
+
+.sip-chart .recharts-line {
+  stroke-width: 2px !important;
+}
