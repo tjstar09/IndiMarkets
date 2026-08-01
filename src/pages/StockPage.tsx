@@ -4,7 +4,7 @@
  */
 
 import { useParams } from 'react-router-dom';
-import { StockHeader, StockChart, StockFundamentals, StockActions } from '@/components/stock';
+import { StockHeader, StockChart, StockFundamentals, StockActions, StockNotFound } from '@/components/stock';
 import { useWatchlistStore } from '@/store/useWatchlistStore';
 import type { Exchange } from '@/types/stock';
 
@@ -99,33 +99,23 @@ export function StockPage() {
   const { symbol } = useParams<{ symbol: string }>();
   const stockSymbol = symbol?.toUpperCase() || '';
 
-  // Get mock data or fallback
-  const stock = MOCK_STOCKS[stockSymbol] || {
-    name: `${stockSymbol} Ltd`,
-    exchange: 'NSE' as Exchange,
-    ltp: 0,
-    change: 0,
-    changePercent: 0,
-    open: 0,
-    high: 0,
-    low: 0,
-    prevClose: 0,
-    volume: 0,
-    marketCap: 0,
-    isin: '',
-  };
+  // Check if stock exists in mock data
+  const stock = MOCK_STOCKS[stockSymbol];
 
-  // Check if favorited
+  // Check if favorited (must be called before any early return)
   const { favorites, toggleFavorite } = useWatchlistStore();
   const isFavorited = favorites.some(
-    (f) => f.symbol === stockSymbol && f.exchange === stock.exchange
+    (f) => f.symbol === stockSymbol && f.exchange === (stock?.exchange || 'NSE')
   );
+
+  // Show not found page for invalid symbols
+  if (!stock) {
+    return <StockNotFound symbol={stockSymbol} />;
+  }
 
   const handleToggleWatchlist = () => {
     toggleFavorite(stockSymbol, stock.exchange, stock.name);
   };
-
-  const hasData = stock.ltp > 0;
 
   return (
     <div className="min-h-screen">
@@ -156,12 +146,10 @@ export function StockPage() {
       />
 
       {/* Chart */}
-      {hasData && (
-        <StockChart
-          symbol={stockSymbol}
-          height={420}
-        />
-      )}
+      <StockChart
+        symbol={stockSymbol}
+        height={420}
+      />
 
       {/* Fundamentals */}
       <StockFundamentals symbol={stockSymbol} />
