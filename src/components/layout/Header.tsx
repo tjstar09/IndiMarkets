@@ -156,6 +156,16 @@ export function Header() {
                   </button>
                 )}
               </div>
+              {showSearch && (
+                <SearchAutocomplete
+                  query={searchQuery}
+                  onSelect={(symbol) => {
+                    navigate(ROUTE_PATHS.STOCK(symbol));
+                    setSearchQuery('');
+                    setShowSearch(false);
+                  }}
+                />
+              )}
             </form>
           </div>
 

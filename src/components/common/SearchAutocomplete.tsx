@@ -104,7 +104,25 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
     }
   }, [selectedIndex]);
 
-  if (!isOpen || suggestions.length === 0) return null;
+  if (!isOpen || suggestions.length === 0) {
+    // Show "not found" message when query is long enough but no matches
+    if (debouncedQuery.length >= 2 && suggestions.length === 0) {
+      return (
+        <ul
+          className={cn(
+            'absolute top-full left-0 right-0 z-50 mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden',
+            className
+          )}
+        >
+          <li className="px-3 py-4 text-center">
+            <p className="text-sm text-muted-foreground">No stocks found for &quot;{debouncedQuery}&quot;</p>
+            <p className="text-xs text-muted-foreground mt-1">Try a different symbol or company name</p>
+          </li>
+        </ul>
+      );
+    }
+    return null;
+  }
 
   return (
     <ul
