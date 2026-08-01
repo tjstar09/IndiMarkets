@@ -1,5 +1,6 @@
 /**
  * SearchAutocomplete - Stock search with autocomplete suggestions
+ * Falls back to local data when API is unavailable
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -15,21 +16,55 @@ interface SearchAutocompleteProps {
   className?: string;
 }
 
+// Local fallback data for when API is unavailable
+const LOCAL_STOCKS: SearchResult[] = [
+  { symbol: 'RELIANCE', name: 'Reliance Industries Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'TCS', name: 'Tata Consultancy Services Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'HDFCBANK', name: 'HDFC Bank Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'INFY', name: 'Infosys Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'ICICIBANK', name: 'ICICI Bank Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'HINDUNILVR', name: 'Hindustan Unilever Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'ITC', name: 'ITC Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'SBIN', name: 'State Bank of India', exchange: 'NSE', type: 'equity' },
+  { symbol: 'BHARTIARTL', name: 'Bharti Airtel Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'LT', name: 'Larsen & Toubro Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'AXISBANK', name: 'Axis Bank Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'WIPRO', name: 'Wipro Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'TATAMOTORS', name: 'Tata Motors Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'BAJFINANCE', name: 'Bajaj Finance Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'SUNPHARMA', name: 'Sun Pharmaceutical Industries Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'TATASTEEL', name: 'Tata Steel Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'HCLTECH', name: 'HCL Technologies Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'ADANIENT', name: 'Adani Enterprises Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'TECHM', name: 'Tech Mahindra Ltd', exchange: 'NSE', type: 'equity' },
+  { symbol: 'NIFTY 50', name: 'Nifty 50 Index', exchange: 'NSE', type: 'index' },
+  { symbol: 'SENSEX', name: 'S&P BSE Sensex', exchange: 'BSE', type: 'index' },
+];
+
 export function SearchAutocomplete({ query, onSelect, className }: SearchAutocompleteProps) {
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isOpen, setIsOpen] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
   const debouncedQuery = useDebounce(query, 200);
 
-  const { data: results, isLoading } = useStockSearch(debouncedQuery, debouncedQuery.length >= 2);
+  const { data: apiResults, isLoading } = useStockSearch(debouncedQuery, debouncedQuery.length >= 2);
 
-  const suggestions: SearchResult[] = results || [];
+  // Fall back to local data when API fails or returns empty
+  const suggestions: SearchResult[] = (apiResults && apiResults.length > 0)
+    ? apiResults
+    : LOCAL_STOCKS.filter(
+        (s) =>
+          debouncedQuery.length >= 1 &&
+          (s.symbol.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
+           s.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
+      ).slice(0, 10);
 
   useEffect(() => {
-    if (debouncedQuery.length >= 2 && suggestions.length > 0) {
+    if (debouncedQuery.length >= 1 && suggestions.length > 0) {
       setIsOpen(true);
       setSelectedIndex(-1);
-    } else if (debouncedQuery.length < 2) {
+    } else if (debouncedQuery.length < 1) {
       setIsOpen(false);
       setSelectedIndex(-1);
     }
@@ -69,7 +104,7 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
     }
   }, [selectedIndex]);
 
-  if (!isOpen || debouncedQuery.length < 2) return null;
+  if (!isOpen || debouncedQuery.length < 1) return null;
 
   return (
     <ul
@@ -82,7 +117,7 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
       role="listbox"
       aria-label="Stock suggestions"
     >
-      {isLoading ? (
+      {isLoading && suggestions.length === 0 ? (
         <li className="px-3 py-3 text-center text-sm text-muted-foreground">
           Searching...
         </li>
