@@ -59,7 +59,7 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
           stock.name.toLowerCase().includes(debouncedQuery.toLowerCase())
       ).slice(0, 10);
       setSuggestions(filtered);
-      setIsOpen(filtered.length > 0);
+      setIsOpen(true);
       setSelectedIndex(-1);
     } else {
       setSuggestions([]);
@@ -104,25 +104,8 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
     }
   }, [selectedIndex]);
 
-  if (!isOpen || suggestions.length === 0) {
-    // Show "not found" message when query is long enough but no matches
-    if (debouncedQuery.length >= 2 && suggestions.length === 0) {
-      return (
-        <ul
-          className={cn(
-            'absolute top-full left-0 right-0 z-50 mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden',
-            className
-          )}
-        >
-          <li className="px-3 py-4 text-center">
-            <p className="text-sm text-muted-foreground">No stocks found for &quot;{debouncedQuery}&quot;</p>
-            <p className="text-xs text-muted-foreground mt-1">Try a different symbol or company name</p>
-          </li>
-        </ul>
-      );
-    }
-    return null;
-  }
+  // Don't render if closed or no query
+  if (!isOpen || debouncedQuery.length < 1) return null;
 
   return (
     <ul
@@ -135,53 +118,61 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
       role="listbox"
       aria-label="Stock suggestions"
     >
-      {suggestions.map((stock, index) => (
-        <li
-          key={stock.symbol}
-          className={cn(
-            'flex items-center justify-between px-3 py-2 hover:bg-accent cursor-pointer transition-colors',
-            index === selectedIndex && 'bg-accent'
-          )}
-          role="option"
-          aria-selected={index === selectedIndex}
-          onClick={() => onSelect(stock.symbol)}
-          onMouseEnter={() => setSelectedIndex(index)}
-        >
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-foreground truncate">{stock.symbol}</span>
-              {stock.type === 'index' && (
-                <span className="text-xs px-1.5 py-0.5 bg-muted rounded text-muted-foreground">Index</span>
+      {suggestions.length > 0 ? (
+        <>
+          {suggestions.map((stock, index) => (
+            <li
+              key={stock.symbol}
+              className={cn(
+                'flex items-center justify-between px-3 py-2 hover:bg-accent cursor-pointer transition-colors',
+                index === selectedIndex && 'bg-accent'
               )}
-            </div>
-            <p className="text-sm text-muted-foreground truncate">{stock.name}</p>
-          </div>
-          <div className="flex items-center gap-3 ml-3">
-            {stock.ltp !== undefined && (
-              <div className="text-right">
-                <p className="font-mono text-sm font-medium">
-                  ₹{stock.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-                {stock.change !== undefined && stock.changePct !== undefined && (
-                  <p
-                    className={cn(
-                      'font-mono text-xs',
-                      stock.change >= 0 ? 'text-green-500' : 'text-red-500'
-                    )}
-                  >
-                    {stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)} ({stock.changePct >= 0 ? '+' : ''}{stock.changePct.toFixed(2)}%)
-                  </p>
-                )}
+              role="option"
+              aria-selected={index === selectedIndex}
+              onClick={() => onSelect(stock.symbol)}
+              onMouseEnter={() => setSelectedIndex(index)}
+            >
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-foreground truncate">{stock.symbol}</span>
+                  {stock.type === 'index' && (
+                    <span className="text-xs px-1.5 py-0.5 bg-muted rounded text-muted-foreground">Index</span>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground truncate">{stock.name}</p>
               </div>
-            )}
-            <ChevronRight size={16} className="text-muted-foreground" />
-          </div>
+              <div className="flex items-center gap-3 ml-3">
+                {stock.ltp !== undefined && (
+                  <div className="text-right">
+                    <p className="font-mono text-sm font-medium">
+                      ₹{stock.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                    {stock.change !== undefined && stock.changePct !== undefined && (
+                      <p
+                        className={cn(
+                          'font-mono text-xs',
+                          stock.change >= 0 ? 'text-green-500' : 'text-red-500'
+                        )}
+                      >
+                        {stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)} ({stock.changePct >= 0 ? '+' : ''}{stock.changePct.toFixed(2)}%)
+                      </p>
+                    )}
+                  </div>
+                )}
+                <ChevronRight size={16} className="text-muted-foreground" />
+              </div>
+            </li>
+          ))}
+          <li className="border-t border-border px-3 py-2 text-center text-sm text-muted-foreground">
+            Press Enter to open stock page
+          </li>
+        </>
+      ) : (
+        <li className="px-3 py-4 text-center">
+          <p className="text-sm text-muted-foreground">No stocks found for &quot;{debouncedQuery}&quot;</p>
+          <p className="text-xs text-muted-foreground mt-1">Try a different symbol or company name</p>
         </li>
-      ))}
-
-      <li className="border-t border-border px-3 py-2 text-center text-sm text-muted-foreground">
-        Press Enter to open stock page
-      </li>
+      )}
     </ul>
   );
 }
