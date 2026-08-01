@@ -247,7 +247,17 @@ export function NewsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize once
   }, []);
 
-  const sentiment = useNewsStore((s) => s.getOverallSentiment());
+  const sentiment = useNewsStore((s) => {
+    const articles = s.articles;
+    return articles.reduce(
+      (acc, article) => {
+        const key = article.sentiment.toLowerCase() as 'bullish' | 'bearish' | 'neutral';
+        acc[key]++;
+        return acc;
+      },
+      { bullish: 0, bearish: 0, neutral: 0 }
+    );
+  });
 
   const filteredArticles = useMemo(() => {
     let result = articles;

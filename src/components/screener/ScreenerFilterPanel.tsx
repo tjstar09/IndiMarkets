@@ -85,16 +85,15 @@ function FilterGroup({ group, onFilterChange }: {
   group: ScreenerFilterGroup;
   onFilterChange: (key: string, value: unknown) => void;
 }) {
-  const toggleGroup = useScreenerStore((s) => {
-    const idx = s.filterGroups.findIndex((g) => g.id === group.id);
-    return () => {
-      const newGroups = [...s.filterGroups];
-      newGroups[idx] = { ...newGroups[idx], isExpanded: !newGroups[idx].isExpanded };
-      set({ filterGroups: newGroups });
-    };
-  });
-  const set = useScreenerStore.setState;
+  const filterGroups = useScreenerStore((s) => s.filterGroups);
   const filters = useScreenerStore((s) => s.filters);
+
+  const toggleGroup = () => {
+    const idx = filterGroups.findIndex((g) => g.id === group.id);
+    const newGroups = [...filterGroups];
+    newGroups[idx] = { ...newGroups[idx], isExpanded: !newGroups[idx].isExpanded };
+    useScreenerStore.setState({ filterGroups: newGroups });
+  };
 
   return (
     <div className="border border-border rounded-lg overflow-hidden">
