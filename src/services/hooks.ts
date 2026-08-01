@@ -1,6 +1,6 @@
 /**
  * React Query Hooks
- * Data fetching hooks with caching
+ * Conservative data fetching — mock data is primary, live data is bonus
  */
 
 import { useQuery } from '@tanstack/react-query';
@@ -19,18 +19,18 @@ export function useStockQuote(symbol: string, enabled = true) {
     queryKey: ['quote', symbol],
     queryFn: () => getQuote(symbol),
     enabled,
-    staleTime: 60_000,       // 1 min
-    refetchInterval: 30_000,  // 30 sec during market hours
+    staleTime: 300_000,    // 5 min — don't refetch often
+    retry: false,
   });
 }
 
 export function useStockQuotes(symbols: string[], enabled = true) {
   return useQuery({
-    queryKey: ['quotes', symbols],
+    queryKey: ['quotes', symbols.join(',')],
     queryFn: () => getQuotes(symbols),
     enabled: enabled && symbols.length > 0,
-    staleTime: 60_000,
-    refetchInterval: 30_000,
+    staleTime: 300_000,    // 5 min
+    retry: false,
   });
 }
 
@@ -44,7 +44,8 @@ export function useStockHistory(
     queryKey: ['history', symbol, interval, range],
     queryFn: () => getHistory(symbol, interval, range),
     enabled,
-    staleTime: 300_000, // 5 min for historical
+    staleTime: 600_000, // 10 min for historical
+    retry: false,
   });
 }
 
@@ -54,6 +55,7 @@ export function useStockFundamentals(symbol: string, enabled = true) {
     queryFn: () => getFundamentals(symbol),
     enabled,
     staleTime: 600_000, // 10 min
+    retry: false,
   });
 }
 
@@ -62,7 +64,8 @@ export function useStockSearch(query: string, enabled = true) {
     queryKey: ['search', query],
     queryFn: () => searchStocks(query),
     enabled: enabled && query.length >= 2,
-    staleTime: 300_000,
+    staleTime: 600_000, // 10 min
+    retry: false,
   });
 }
 
@@ -71,8 +74,8 @@ export function useIndices(enabled = true) {
     queryKey: ['indices'],
     queryFn: getIndices,
     enabled,
-    staleTime: 60_000,
-    refetchInterval: 30_000,
+    staleTime: 300_000, // 5 min
+    retry: false,
   });
 }
 
@@ -81,6 +84,7 @@ export function useNews(enabled = true) {
     queryKey: ['news'],
     queryFn: getGeneralNews,
     enabled,
-    staleTime: 300_000, // 5 min
+    staleTime: 600_000, // 10 min
+    retry: false,
   });
 }

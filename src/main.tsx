@@ -25,12 +25,12 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 60 * 1000, // 1 minute
       gcTime: 5 * 60 * 1000, // 5 minutes
-      retry: 2,
+      retry: false, // Don't retry — fall back to mock data instead
       refetchOnWindowFocus: false,
-      refetchOnReconnect: true,
+      refetchOnReconnect: false,
     },
     mutations: {
-      retry: 1,
+      retry: false,
     },
   },
 });
