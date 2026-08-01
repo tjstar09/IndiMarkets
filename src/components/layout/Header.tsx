@@ -51,13 +51,14 @@ export function Header() {
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (searchRef.current && !searchRef.current.contains(target)) {
         setShowSearch(false);
       }
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setShowUserMenu(false);
       }
-      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
+      if (notificationsRef.current && !notificationsRef.current.contains(target)) {
         setShowNotifications(false);
       }
     };
@@ -65,6 +66,13 @@ export function Header() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Close search when clicking on autocomplete suggestion
+  const handleSearchSelect = (symbol: string) => {
+    navigate(ROUTE_PATHS.STOCK(symbol));
+    setSearchQuery('');
+    setShowSearch(false);
+  };
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -159,11 +167,7 @@ export function Header() {
               {showSearch && (
                 <SearchAutocomplete
                   query={searchQuery}
-                  onSelect={(symbol) => {
-                    navigate(ROUTE_PATHS.STOCK(symbol));
-                    setSearchQuery('');
-                    setShowSearch(false);
-                  }}
+                  onSelect={handleSearchSelect}
                 />
               )}
             </form>
@@ -310,11 +314,7 @@ export function Header() {
             </div>
             <SearchAutocomplete
               query={searchQuery}
-              onSelect={(symbol) => {
-                navigate(ROUTE_PATHS.STOCK(symbol));
-                setShowSearch(false);
-                setSearchQuery('');
-              }}
+              onSelect={handleSearchSelect}
             />
           </div>
         </div>
