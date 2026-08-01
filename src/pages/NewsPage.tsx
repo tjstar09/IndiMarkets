@@ -247,17 +247,9 @@ export function NewsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize once
   }, []);
 
-  const sentiment = useNewsStore((s) => {
-    const articles = s.articles;
-    return articles.reduce(
-      (acc, article) => {
-        const key = article.sentiment.toLowerCase() as 'bullish' | 'bearish' | 'neutral';
-        acc[key]++;
-        return acc;
-      },
-      { bullish: 0, bearish: 0, neutral: 0 }
-    );
-  });
+  const bullish = useNewsStore((s) => s.articles.filter((a) => a.sentiment === 'BULLISH').length);
+  const bearish = useNewsStore((s) => s.articles.filter((a) => a.sentiment === 'BEARISH').length);
+  const neutral = useNewsStore((s) => s.articles.filter((a) => a.sentiment === 'NEUTRAL').length);
 
   const filteredArticles = useMemo(() => {
     let result = articles;
@@ -348,9 +340,9 @@ export function NewsPage() {
         {/* Sidebar */}
         <div className="space-y-4">
           <SentimentOverview
-            bullish={sentiment.bullish}
-            bearish={sentiment.bearish}
-            neutral={sentiment.neutral}
+            bullish={bullish}
+            bearish={bearish}
+            neutral={neutral}
           />
 
           {/* Trending Tickers */}
