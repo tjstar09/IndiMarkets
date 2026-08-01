@@ -6,48 +6,39 @@
 import { TrendingUp, RefreshCw } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { WidgetCard } from './WidgetCard';
-import { useDashboardStore } from '@/store/useDashboardStore';
+import { useIndices } from '@/services/hooks';
 import { formatPrice, formatPriceChange, formatPriceChangePercent } from '@/utils/formatters';
-import { DEFAULT_DASHBOARD_INDICES } from '@/config/constants';
+import type { IndexData } from '@/services/stockService';
 
 interface MarketIndicesProps {
   loading?: boolean;
 }
 
 export function MarketIndices({ loading = false }: MarketIndicesProps) {
-  const { indices, lastUpdated } = useDashboardStore();
+  const { data: indices, isLoading, error, refetch, dataUpdatedAt } = useIndices();
 
-  // Use store data if available, otherwise show placeholder indices
-  const displayIndices = indices.length > 0
-    ? indices
-    : DEFAULT_DASHBOARD_INDICES.map((symbol) => ({
-        symbol,
-        name: symbol,
-        exchange: 'NSE' as const,
-        ltp: 0,
-        change: 0,
-        changePct: 0,
-        high: 0,
-        low: 0,
-        open: 0,
-        prevClose: 0,
-        timestamp: 0,
-        category: 'broad' as const,
-      }));
-
-  const handleRefresh = () => {
-    // TODO: Trigger real data fetch via React Query
-  };
+  const displayIndices = (indices || []).map((idx: IndexData) => ({
+    symbol: idx.symbol,
+    name: idx.name,
+    ltp: idx.ltp,
+    change: idx.change,
+    changePct: idx.changePercent,
+    high: idx.high,
+    low: idx.low,
+    open: idx.open,
+    prevClose: idx.prevClose,
+  }));
 
   return (
     <WidgetCard
       title="Market Indices"
-      subtitle={lastUpdated.indices ? `Updated ${new Date(lastUpdated.indices).toLocaleTimeString('en-IN')}` : undefined}
+      subtitle={dataUpdatedAt ? `Updated ${new Date(dataUpdatedAt).toLocaleTimeString('en-IN')}` : undefined}
       icon={<TrendingUp size={16} />}
-      loading={loading}
+      loading={loading || isLoading}
+      error={error?.message || null}
       action={
         <button
-          onClick={handleRefresh}
+          onClick={() => refetch()}
           className="p-1.5 rounded-md hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
           aria-label="Refresh indices"
         >
@@ -100,6 +91,11 @@ export function MarketIndices({ loading = false }: MarketIndicesProps) {
             </div>
           );
         })}
+        {displayIndices.length === 0 && !isLoading && (
+          <div className="col-span-full p-8 text-center text-sm text-muted-foreground">
+            No index data available
+          </div>
+        )}
       </div>
     </WidgetCard>
   );
