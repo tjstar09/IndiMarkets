@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { SearchAutocomplete } from '@/components/common/SearchAutocomplete';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { ROUTE_PATHS } from '@/config/routes';
 
 export function Header() {
@@ -161,10 +162,12 @@ export function Header() {
                 )}
               </div>
               {showSearch && (
-                <SearchAutocomplete
-                  query={searchQuery}
-                  onSelect={handleSearchSelect}
-                />
+                <ErrorBoundary fallback={null}>
+                  <SearchAutocomplete
+                    query={searchQuery}
+                    onSelect={handleSearchSelect}
+                  />
+                </ErrorBoundary>
               )}
             </form>
           </div>
@@ -308,10 +311,12 @@ export function Header() {
                 />
               </form>
             </div>
-            <SearchAutocomplete
-              query={searchQuery}
-              onSelect={handleSearchSelect}
-            />
+            <ErrorBoundary fallback={null}>
+              <SearchAutocomplete
+                query={searchQuery}
+                onSelect={handleSearchSelect}
+              />
+            </ErrorBoundary>
           </div>
         </div>
       )}
