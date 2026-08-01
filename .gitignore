@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Claude skill runtime outputs
+.claude/skills/**/screenshot*.png
+.claude/skills/**/screenshot-*.png
