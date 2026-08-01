@@ -35,7 +35,7 @@ app.get('/api/stock/quotes', async (req, res) => {
     const { symbols } = req.query;
     if (!symbols) return res.status(400).json({ error: 'symbols required' });
 
-    const symbolList = (symbols as string).split(',').map(formatSymbol);
+    const symbolList = String(symbols).split(',').map(formatSymbol);
     const results = await Promise.allSettled(
       symbolList.map((s) => yahooFinance.quote(s))
     );
@@ -60,11 +60,11 @@ app.get('/api/stock/history', async (req, res) => {
     if (!symbol) return res.status(400).json({ error: 'symbol required' });
 
     const ticker = formatSymbol(symbol);
-    const period1 = getPeriod1(range as string);
+    const period1 = getPeriod1(String(range || '1y'));
 
     const result = await yahooFinance.chart(ticker, {
       period1,
-      interval: interval as string,
+      interval: String(interval || '1d'),
     });
 
     const candles = result.quotes.map((q) => ({
@@ -142,7 +142,7 @@ app.get('/api/stock/search', async (req, res) => {
     const { q } = req.query;
     if (!q) return res.status(400).json({ error: 'q required' });
 
-    const result = await yahooFinance.search(q as string, { quotesCount: 10 });
+    const result = await yahooFinance.search(String(q), { quotesCount: 10 });
 
     const results = result.quotes
       .filter((q) => q.exchange === 'NSI' || q.exchange === 'BSE' || q.exchange === 'NSE')
@@ -250,7 +250,7 @@ app.get('/api/news', async (_req, res) => {
 // HELPERS
 // ============================================
 
-function formatSymbol(symbol: string): string {
+function formatSymbol(symbol) {
   const s = symbol.toUpperCase();
   // Already has suffix or prefix
   if (s.endsWith('.NS') || s.endsWith('.BO') || s.startsWith('^')) return s;
@@ -263,7 +263,7 @@ function formatSymbol(symbol: string): string {
   return `${s}.NS`;
 }
 
-function formatQuote(q: Record<string, unknown>) {
+function formatQuote(q) {
   return {
     symbol: q.symbol,
     name: q.shortName || q.longName,
@@ -286,7 +286,7 @@ function formatQuote(q: Record<string, unknown>) {
   };
 }
 
-function getPeriod1(range: string): Date {
+function getPeriod1(range) {
   const now = new Date();
   switch (range) {
     case '1d': return new Date(now.getTime() - 86400000);

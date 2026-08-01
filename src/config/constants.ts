@@ -123,6 +123,16 @@ export const INDIAN_INDICES: IndexInfo[] = [
   { symbol: 'BSE CAPITAL GOODS', name: 'S&P BSE Capital Goods', exchange: 'BSE', category: 'sectoral' },
 ];
 
+// Popular NSE stocks for batch fetching (gainers/losers)
+export const POPULAR_STOCKS = [
+  'RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK',
+  'HINDUNILVR', 'ITC', 'SBIN', 'BHARTIARTL', 'KOTAKBANK',
+  'LT', 'AXISBANK', 'ASIANPAINT', 'MARUTI', 'SUNPHARMA',
+  'TITAN', 'ULTRACEMCO', 'NESTLEIND', 'WIPRO', 'TECHM',
+  'BAJFINANCE', 'TATAMOTORS', 'NTPC', 'POWERGRID', 'ONGC',
+  'ADANIENT', 'TATASTEEL', 'HCLTECH', 'BAJAJFINSV', 'DRREDDY',
+];
+
 // Default indices to show in dashboard
 export const DEFAULT_DASHBOARD_INDICES = [
   'NIFTY 50',
