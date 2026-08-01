@@ -18,7 +18,6 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { useThemeStore } from '@/store/useThemeStore';
 import { SearchAutocomplete } from '@/components/common/SearchAutocomplete';
 import { ROUTE_PATHS } from '@/config/routes';
 
@@ -31,21 +30,18 @@ export function Header() {
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
   
-  const { 
-    sidebarOpen, 
-    sidebarCollapsed, 
-    toggleSidebar, 
+  const {
+    sidebarOpen,
+    sidebarCollapsed,
+    toggleSidebar,
     setSidebarCollapsed,
-    commandPaletteOpen,
     setCommandPaletteOpen,
-    shortcutsHelpOpen,
     setShortcutsHelpOpen,
     theme,
     setTheme,
     resolvedTheme,
   } = useAppStore();
   
-  const { setColorScheme } = useThemeStore();
   const navigate = useNavigate();
 
   // Close dropdowns when clicking outside

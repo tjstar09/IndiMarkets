@@ -6,7 +6,6 @@
 import { lazy, Suspense } from 'react';
 import { RouteObject } from 'react-router-dom';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
-import { Outlet } from 'react-router-dom';
 
 // ============================================
 // LAZY LOADED PAGES

@@ -252,14 +252,13 @@ export function CommandPalette() {
               </li>
             ) : (
               <>
-                {groupItemsByCategory(filteredItems).map((group, groupIndex) => (
+                {groupItemsByCategory(filteredItems).map((group) => (
                   <React.Fragment key={group.category}>
                     <li className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-t border-border first:border-0">
                       {group.category}
                     </li>
-                    {group.items.map((item, itemIndex) => {
-                      const index = groupIndex === 0 ? itemIndex : 
-                        groupIndex > 0 ? itemIndex + filteredItems.slice(0, groupIndex).reduce((acc, g) => acc + g.items.length, 0) : itemIndex;
+                    {group.items.map((item) => {
+                      const index = filteredItems.indexOf(item);
                       const isSelected = index === selectedIndex;
                       return (
                         <li
@@ -311,17 +310,18 @@ export function CommandPalette() {
   );
 }
 
-function groupItemsByCategory(items: CommandItem[]) {
+interface CommandGroup {
+  category: string;
+  items: CommandItem[];
+}
+
+function groupItemsByCategory(items: CommandItem[]): CommandGroup[] {
   const categories = ['navigation', 'watchlist', 'action', 'settings'] as const;
-  interface Group {
-    category: string;
-    items: CommandItem[];
-  }
-  const groups: Group[] = categories
-    .map((category): Group => ({
+  const groups: CommandGroup[] = categories
+    .map((category): CommandGroup => ({
       category: category.charAt(0).toUpperCase() + category.slice(1),
       items: items.filter((item) => item.category === category),
     }))
-    .filter((group): group is Group => group.items.length > 0);
+    .filter((group): group is CommandGroup => group.items.length > 0);
   return groups;
 }

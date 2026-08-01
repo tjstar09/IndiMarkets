@@ -3,7 +3,7 @@
  */
 
 import { Link } from 'react-router-dom';
-import { Home, Search, RefreshCw } from 'lucide-react';
+import { Home, RefreshCw } from 'lucide-react';
 
 export function NotFoundPage() {
   return (

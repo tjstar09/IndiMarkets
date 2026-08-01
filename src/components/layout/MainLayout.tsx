@@ -2,7 +2,7 @@
  * MainLayout - Main application layout with header, sidebar, and content area
  */
 
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { CommandPalette } from './CommandPalette';

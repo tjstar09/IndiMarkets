@@ -5,21 +5,13 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  BookOpen,
-  Search,
-  TrendingUp,
-  Map,
-  Newspaper,
-  Calendar,
-  Calculator,
-  Settings,
   ChevronRight,
   ChevronLeft,
   Plus,
   Star,
   FolderOpen,
   HelpCircle,
+  Settings,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAppStore } from '@/store/useAppStore';
@@ -30,7 +22,6 @@ export function Sidebar() {
   const {
     sidebarOpen,
     sidebarCollapsed,
-    setSidebarOpen,
     setSidebarCollapsed,
   } = useAppStore();
 
