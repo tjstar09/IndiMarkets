@@ -51,8 +51,9 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
   const { data: apiResults, isLoading } = useStockSearch(debouncedQuery, debouncedQuery.length >= 2);
 
   // Fall back to local data when API fails or returns empty
+  // Deduplicate by symbol to avoid React key warnings
   const suggestions: SearchResult[] = (apiResults && apiResults.length > 0)
-    ? apiResults
+    ? apiResults.filter((s, i, arr) => arr.findIndex((x) => x.symbol === s.symbol) === i)
     : LOCAL_STOCKS.filter(
         (s) =>
           debouncedQuery.length >= 1 &&
@@ -147,7 +148,7 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
               <ChevronRight size={16} className="text-muted-foreground flex-shrink-0 ml-2" />
             </li>
           ))}
-          <li className="border-t border-border px-3 py-2 text-center text-sm text-muted-foreground">
+          <li key="search-footer" className="border-t border-border px-3 py-2 text-center text-sm text-muted-foreground">
             Press Enter to open stock page
           </li>
         </>

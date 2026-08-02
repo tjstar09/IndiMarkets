@@ -114,8 +114,7 @@ export function formatPrice(price: number | null | undefined): string {
  */
 export function formatPriceChange(change: number | null | undefined): string {
   if (change === null || change === undefined || isNaN(change)) return '-';
-  const sign = change >= 0 ? '+' : '';
-  return `${sign}${formatNumber(Math.abs(change), 2)}`;
+  return `${change >= 0 ? '+' : '-'}${formatNumber(Math.abs(change), 2)}`;
 }
 
 /**
