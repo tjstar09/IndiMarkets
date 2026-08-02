@@ -205,22 +205,25 @@ app.get('/api/stock/search', async (req, res) => {
     const result = await yahooFinance.search(String(q), { quotesCount: 10 });
 
     const results = result.quotes
-      .filter((q) => q.exchange === 'NSI' || q.exchange === 'BSE' || q.exchange === 'NSE')
+      .filter((q) => q.exchange === 'NSI' || q.exchange === 'NSE')
       .map((q) => ({
         symbol: q.symbol,
         name: q.shortname || q.longname,
-        exchange: q.exchange === 'NSI' || q.exchange === 'NSE' ? 'NSE' : 'BSE',
+        exchange: 'NSE',
         type: q.quoteType,
       }));
 
     const data = results.length > 0
       ? results
-      : result.quotes.slice(0, 10).map((q) => ({
-          symbol: q.symbol,
-          name: q.shortname || q.longname,
-          exchange: q.exchange,
-          type: q.quoteType,
-        }));
+      : result.quotes
+          .filter((q) => q.exchange === 'NSI' || q.exchange === 'NSE')
+          .slice(0, 10)
+          .map((q) => ({
+            symbol: q.symbol,
+            name: q.shortname || q.longname,
+            exchange: 'NSE',
+            type: q.quoteType,
+          }));
 
     setCache(cacheKey, data);
     res.json(data);
