@@ -3,6 +3,7 @@ import { ShoppingCart, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { formatINR } from '@/utils/formatters';
 import { useSimulationStore } from '@/store/useSimulationStore';
+import { SearchAutocomplete } from '@/components/common/SearchAutocomplete';
 
 interface TradeFormProps {
   defaultSymbol?: string;
@@ -96,14 +97,25 @@ export function TradeForm({
 
       {/* Symbol & Exchange */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="col-span-2">
+        <div className="col-span-2 relative">
           <label className="text-xs text-muted-foreground mb-1 block">Symbol</label>
           <input
             type="text"
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
             placeholder="RELIANCE"
+            autoComplete="off"
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+          <SearchAutocomplete
+            query={symbol}
+            onSelect={(sym) => {
+              setSymbol(sym);
+            }}
+            variant="compact"
+            footerText="Select a stock"
+            maxResults={6}
+            className="w-[calc(200%-0.5rem)]"
           />
         </div>
         <div>

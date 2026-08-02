@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X, TrendingUp } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useNewsStore } from '@/store/useNewsStore';
 import { NEWS_SOURCES } from '@/config/constants';
@@ -7,9 +7,22 @@ interface NewsFilterBarProps {
   className?: string;
 }
 
+// Quick stock symbol suggestions for the news search
+const QUICK_SYMBOLS = [
+  'RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK',
+  'ITC', 'SBIN', 'BHARTIARTL', 'WIPRO', 'TATAMOTORS',
+  'BAJFINANCE', 'SUNPHARMA', 'HCLTECH', 'LT', 'AXISBANK',
+];
+
 export function NewsFilterBar({ className }: NewsFilterBarProps) {
   const { filter, setFilter, selectedSources, resetFilter } = useNewsStore();
   const showFilters = selectedSources.length < NEWS_SOURCES.length || filter.query;
+  const query = filter.query || '';
+
+  // Find matching symbols for quick suggestions
+  const matchingSymbols = query.length >= 2
+    ? QUICK_SYMBOLS.filter((s) => s.toLowerCase().includes(query.toLowerCase())).slice(0, 4)
+    : [];
 
   return (
     <div className={cn('space-y-3', className)}>
@@ -20,7 +33,7 @@ export function NewsFilterBar({ className }: NewsFilterBarProps) {
             type="text"
             value={filter.query || ''}
             onChange={(e) => setFilter({ query: e.target.value })}
-            placeholder="Search news..."
+            placeholder="Search news or type a stock symbol..."
             className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
           />
         </div>
@@ -37,6 +50,25 @@ export function NewsFilterBar({ className }: NewsFilterBarProps) {
           <span className="hidden sm:inline">Filters</span>
         </button>
       </div>
+
+      {/* Quick stock symbol suggestions */}
+      {matchingSymbols.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
+            <TrendingUp className="h-3 w-3" />
+            Stocks:
+          </span>
+          {matchingSymbols.map((sym) => (
+            <button
+              key={sym}
+              onClick={() => setFilter({ query: sym })}
+              className="text-xs px-2 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium"
+            >
+              {sym}
+            </button>
+          ))}
+        </div>
+      )}
 
       {showFilters && (
         <div className="flex flex-wrap gap-1.5">
