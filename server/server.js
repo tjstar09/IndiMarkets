@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import yahooFinance from 'yahoo-finance2';
+import YahooFinance from 'yahoo-finance2';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-yahooFinance.suppressNotices(['yahooSurvey']);
+const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 // Simple in-memory cache to avoid hammering Yahoo
 const cache = new Map();
