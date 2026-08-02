@@ -20,10 +20,10 @@ const MOCK_NEWS: StoreArticle[] = [
     description: 'The benchmark index crossed 24,000 for the first time driven by heavyweights like TCS, Infosys, and Wipro posting better-than-expected quarterly earnings.',
     content: '',
     url: '#',
-    source: 'Moneycontrol',
+    source: 'MoneyControl',
     publishedAt: Date.now() - 1800000,
     category: 'markets',
-    symbols: ['TCS', 'INFY', 'WIPRO', 'NIFTY 50'],
+    symbols: ['TCS', 'INFY', 'WIPRO'],
     sentiment: 'BULLISH',
     sentimentScore: 0.72,
     language: 'en',
@@ -37,14 +37,14 @@ const MOCK_NEWS: StoreArticle[] = [
     source: 'Economic Times',
     publishedAt: Date.now() - 3600000,
     category: 'economy',
-    symbols: ['RBI'],
+    symbols: [],
     sentiment: 'NEUTRAL',
     sentimentScore: 0.05,
     language: 'en',
   },
   {
     id: '3',
-    title: 'Reliance Industries Plans ₹75,000 Cr Green Energy Investment Over 3 Years',
+    title: 'Reliance Industries Plans Green Energy Investment Over 3 Years',
     description: 'Mukesh Ambani announced a massive green energy push including solar, hydrogen, and EV battery manufacturing at the AGM.',
     content: '',
     url: '#',
@@ -62,7 +62,7 @@ const MOCK_NEWS: StoreArticle[] = [
     description: "India's largest private bank reported a 2% YoY decline in net profit due to higher provisioning costs and margin compression.",
     content: '',
     url: '#',
-    source: 'CNBC TV18',
+    source: 'CNBC-TV18',
     publishedAt: Date.now() - 7200000,
     category: 'earnings',
     symbols: ['HDFCBANK'],
@@ -72,7 +72,7 @@ const MOCK_NEWS: StoreArticle[] = [
   },
   {
     id: '5',
-    title: 'Tata Motors Receives SEBI Approval for Jaguar Land Rover IPO',
+    title: 'Tata Motors JLR IPO Gets SEBI Approval',
     description: "JLR's proposed London listing is expected to raise $8-10 billion, making it one of the largest IPOs from India this year.",
     content: '',
     url: '#',
@@ -90,10 +90,10 @@ const MOCK_NEWS: StoreArticle[] = [
     description: 'Foreign institutional investors continue to pull out of Indian equities, putting pressure on the rupee.',
     content: '',
     url: '#',
-    source: 'Financial Express',
+    source: 'NDTV Profit',
     publishedAt: Date.now() - 10800000,
     category: 'currency',
-    symbols: ['USDINR'],
+    symbols: [],
     sentiment: 'BEARISH',
     sentimentScore: -0.45,
     language: 'en',
@@ -101,10 +101,10 @@ const MOCK_NEWS: StoreArticle[] = [
   {
     id: '7',
     title: 'Bajaj Finance Stock Breaks Out of 6-Month Consolidation Zone',
-    description: 'Technical analysts note a strong breakout with volume confirmation, suggesting potential upside to ₹8,500.',
+    description: 'Technical analysts note a strong breakout with volume confirmation, suggesting potential upside.',
     content: '',
     url: '#',
-    source: 'TradingView',
+    source: 'MoneyControl',
     publishedAt: Date.now() - 12600000,
     category: 'technical',
     symbols: ['BAJFINANCE'],
@@ -118,7 +118,7 @@ const MOCK_NEWS: StoreArticle[] = [
     description: 'S&P 500 and Nasdaq closed at record highs as the US economy added more jobs than expected, easing recession fears.',
     content: '',
     url: '#',
-    source: 'Reuters',
+    source: 'Economic Times',
     publishedAt: Date.now() - 14400000,
     category: 'global',
     symbols: [],
@@ -128,11 +128,11 @@ const MOCK_NEWS: StoreArticle[] = [
   },
   {
     id: '9',
-    title: 'Metal Sector Rallies as China Stimulus Measures Boost Commodity Demand',
+    title: 'Metal Sector Rallies as China Stimulus Boosts Commodity Demand',
     description: 'Nifty Metal index surged 4% led by Tata Steel, JSW Steel, and Hindalco on renewed Chinese infrastructure spending.',
     content: '',
     url: '#',
-    source: 'Zee Business',
+    source: 'CNBC-TV18',
     publishedAt: Date.now() - 18000000,
     category: 'sectoral',
     symbols: ['TATASTEEL', 'JSWSTEEL', 'HINDALCO'],
@@ -142,11 +142,11 @@ const MOCK_NEWS: StoreArticle[] = [
   },
   {
     id: '10',
-    title: 'Crude Oil Prices Surge Past $82 as Middle East Tensions Escalate',
+    title: 'Crude Oil Prices Surge as Middle East Tensions Escalate',
     description: 'Brent crude jumped 3% on supply disruption fears, impacting airline and FMCG stocks in Indian markets.',
     content: '',
     url: '#',
-    source: 'Bloomberg Quint',
+    source: 'LiveMint',
     publishedAt: Date.now() - 21600000,
     category: 'commodity',
     symbols: ['RELIANCE', 'BPCL', 'IOC'],
@@ -163,17 +163,17 @@ const MOCK_BREAKING: StoreArticle[] = [
     description: '',
     content: '',
     url: '#',
-    source: 'NSE India',
+    source: 'CNBC-TV18',
     publishedAt: Date.now() - 600000,
     category: 'markets',
-    symbols: ['NIFTY 50'],
+    symbols: [],
     sentiment: 'BULLISH',
     sentimentScore: 0.9,
     language: 'en',
   },
   {
     id: 'b2',
-    title: 'FII net buying ₹2,800 crore today — highest single-day inflow in 3 months',
+    title: 'FII net buying today — highest single-day inflow in 3 months',
     description: '',
     content: '',
     url: '#',
@@ -231,13 +231,19 @@ export function NewsPage() {
         setArticles(mapped);
         setBreakingNews(mapped.slice(0, 2));
       } else if (!isLoading) {
-        // API failed or unavailable, use mock data
         setArticles(MOCK_NEWS);
         setBreakingNews(MOCK_BREAKING);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- populate once
   }, [apiNews, isLoading]);
+
+  // Force refresh: clears store and re-fetches from API
+  const handleRefresh = () => {
+    setArticles([]);
+    setBreakingNews([]);
+    refetch();
+  };
 
   const bullish = useNewsStore((s) => s.articles.filter((a) => a.sentiment === 'BULLISH').length);
   const bearish = useNewsStore((s) => s.articles.filter((a) => a.sentiment === 'BEARISH').length);
@@ -280,7 +286,7 @@ export function NewsPage() {
           </div>
         </div>
         <button
-          onClick={() => refetch()}
+          onClick={handleRefresh}
           className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
         >
           <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />

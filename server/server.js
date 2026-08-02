@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import YahooFinance from 'yahoo-finance2';
+import { parseStringPromise } from 'xml2js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -285,45 +286,153 @@ app.get('/api/indices', async (_req, res) => {
 });
 
 // ============================================
-// NEWS
+// NEWS — Multi-source RSS aggregation
 // ============================================
+
+const RSS_FEEDS = [
+  { name: 'CNBC-TV18', url: 'https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml', category: 'markets' },
+  { name: 'Economic Times', url: 'https://economictimes.indiatimes.com/rssfeeds/13352306.cms', category: 'markets' },
+  { name: 'LiveMint', url: 'https://www.livemint.com/rss/markets', category: 'markets' },
+  { name: 'MoneyControl', url: 'https://www.moneycontrol.com/rss/mc_topnews.xml', category: 'markets' },
+  { name: 'Business Standard', url: 'https://www.business-standard.com/rss/markets-702.rss', category: 'markets' },
+  { name: 'NDTV Profit', url: 'https://feeds.feedburner.com/ndtvprofit-market', category: 'markets' },
+];
+
+async function fetchRSSFeed(feed) {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    const res = await fetch(feed.url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Accept': 'application/rss+xml, application/xml, text/xml',
+      },
+    });
+    clearTimeout(timeout);
+
+    if (!res.ok) return [];
+
+    const xml = await res.text();
+    const parsed = await parseStringPromise(xml, { explicitArray: false });
+
+    const channel = parsed?.rss?.channel || parsed?.feed;
+    if (!channel) return [];
+
+    let items = channel.item || channel.entry || [];
+    if (!Array.isArray(items)) items = [items];
+
+    return items.slice(0, 15).map((item) => {
+      // RSS 2.0 uses <title>, <description>, <link>, <pubDate>
+      // Atom uses <title>, <summary>, <link rel="alternate" href="...">, <published>
+      const title = typeof item.title === 'object' ? item.title._ : item.title || '';
+      const description = item.description || item.summary || item['content:encoded'] || '';
+      const link = typeof item.link === 'object'
+        ? (item.link.$?.href || item.link.href || '')
+        : (item.link || item.guid || '');
+      const pubDate = item.pubDate || item.published || item['dc:date'] || '';
+
+      // Strip HTML tags from description
+      const cleanDesc = String(description).replace(/<[^>]+>/g, '').trim().slice(0, 300);
+
+      // Extract image from media:content or enclosure
+      let imageUrl = '';
+      if (item['media:content']?.$?.url) {
+        imageUrl = item['media:content'].$.url;
+      } else if (item.enclosure?.$.url) {
+        imageUrl = item.enclosure.$.url;
+      } else {
+        const imgMatch = String(description).match(/<img[^>]+src="([^"]+)"/);
+        if (imgMatch) imageUrl = imgMatch[1];
+      }
+
+      const publishedAt = pubDate ? new Date(pubDate).getTime() : Date.now();
+
+      return {
+        title: title.trim(),
+        description: cleanDesc,
+        url: link,
+        imageUrl,
+        source: feed.name,
+        publishedAt,
+        category: feed.category,
+      };
+    }).filter((a) => a.title && a.url);
+  } catch (err) {
+    console.error(`[RSS] ${feed.name} fetch failed:`, err.message);
+    return [];
+  }
+}
 
 app.get('/api/news', async (_req, res) => {
   try {
-    const cacheKey = 'news';
+    const cacheKey = 'news:rss';
     const cached = getCached(cacheKey, 300_000);
     if (cached) return res.json(cached);
 
-    const result = await yahooFinance.search('Indian stock market', {
-      newsCount: 20,
-      quotesCount: 0,
+    // Fetch all feeds in parallel
+    const feedResults = await Promise.allSettled(
+      RSS_FEEDS.map((feed) => fetchRSSFeed(feed))
+    );
+
+    let articles = [];
+    for (const result of feedResults) {
+      if (result.status === 'fulfilled') {
+        articles.push(...result.value);
+      }
+    }
+
+    // Deduplicate by similar titles (fuzzy match after stripping punctuation/case)
+    const seen = new Set();
+    articles = articles.filter((a) => {
+      const key = a.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
 
-    const articles = (result.news || []).map((n, i) => ({
-      id: String(i),
-      title: n.title,
-      description: n.summary || '',
+    // Sort by date, newest first
+    articles.sort((a, b) => b.publishedAt - a.publishedAt);
+
+    // Normalize to frontend format
+    const normalized = articles.map((a, i) => ({
+      id: `rss-${i}-${Date.now()}`,
+      title: a.title,
+      description: a.description,
       content: '',
-      url: n.link,
-      imageUrl: n.thumbnail?.resolutions?.[0]?.url,
-      source: n.provider,
-      publishedAt: n.providerPublishTime instanceof Date
-        ? n.providerPublishTime.getTime()
-        : n.providerPublishTime * 1000,
-      category: 'markets',
-      symbols: [],
+      url: a.url,
+      imageUrl: a.imageUrl || undefined,
+      source: a.source,
+      publishedAt: a.publishedAt,
+      category: a.category,
+      symbols: extractSymbols(a.title + ' ' + a.description),
       sentiment: 'NEUTRAL',
       sentimentScore: 0,
       language: 'en',
     }));
 
-    if (articles.length > 0) setCache(cacheKey, articles);
-    res.json(articles);
+    if (normalized.length > 0) setCache(cacheKey, normalized);
+    res.json(normalized);
   } catch (err) {
     console.error('[API] news error:', err.message);
     res.status(200).json([]);
   }
 });
+
+// Extract stock symbols from text (NSE tickers are uppercase 2-10 chars)
+function extractSymbols(text) {
+  const matches = text.match(/\b[A-Z]{2,10}\b/g) || [];
+  const known = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'HINDUNILVR', 'ITC',
+    'SBIN', 'BHARTIARTL', 'KOTAKBANK', 'LT', 'AXISBANK', 'WIPRO', 'ASIANPAINT',
+    'MARUTI', 'HCLTECH', 'SUNPHARMA', 'TATAMOTORS', 'TATASTEEL', 'BAJFINANCE',
+    'BAJAJFINSV', 'NTPC', 'POWERGRID', 'ONGC', 'TITAN', 'ULTRACEMCO', 'NESTLEIND',
+    'TECHM', 'ADANIENT', 'ADANIPORTS', 'JSWSTEEL', 'TATACONSUM', 'HDFCLIFE',
+    'SBILIFE', 'DIVISLAB', 'DRREDDY', 'CIPLA', 'BRITANNIA', 'EICHERMOT', 'HEROMOTOCO',
+    'BAJAJ-AUTO', 'COALINDIA', 'GRASIM', 'HINDALCO', 'INDUSINDBK', 'BPCL', 'IOC',
+    'CoalIndia', 'GAIL', 'NIFTY', 'SENSEX', 'NIFTY50'];
+  return [...new Set(matches.filter((m) => known.includes(m)))].slice(0, 5);
+}
 
 // ============================================
 // HELPERS
