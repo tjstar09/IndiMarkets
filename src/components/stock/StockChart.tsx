@@ -74,10 +74,13 @@ export function StockChart({
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const [activeTimeframe, setActiveTimeframe] = useState<Timeframe>('1d');
 
-  const chartData = data || generateMockData();
+  // Filter out any candles with null OHLC values (Yahoo Finance sparse data)
+  const chartData = (data || generateMockData()).filter(
+    (d) => d.open != null && d.high != null && d.low != null && d.close != null
+  );
 
   useEffect(() => {
-    if (!chartContainerRef.current) return;
+    if (!chartContainerRef.current || chartData.length === 0) return;
 
     const chart = createChart(chartContainerRef.current, {
       layout: {
@@ -174,7 +177,7 @@ export function StockChart({
 
   // Update data when it changes
   useEffect(() => {
-    if (candlestickRef.current && volumeRef.current) {
+    if (candlestickRef.current && volumeRef.current && chartData.length > 0) {
       candlestickRef.current.setData(chartData as CandlestickData[]);
       volumeRef.current.setData(
         chartData.map((d) => ({
@@ -212,7 +215,13 @@ export function StockChart({
       </div>
 
       {/* Chart container */}
-      <div ref={chartContainerRef} className="w-full" />
+      {chartData.length === 0 ? (
+        <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
+          No chart data available for this symbol
+        </div>
+      ) : (
+        <div ref={chartContainerRef} className="w-full" />
+      )}
     </div>
   );
 }
