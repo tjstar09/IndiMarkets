@@ -76,17 +76,17 @@ export function LumpsumCalculator() {
       </div>
 
       <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-muted/30">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Invested</p>
-          <p className="text-lg font-bold">{formatINR(result.initialInvestment)}</p>
+          <p className="text-sm sm:text-base lg:text-lg font-bold tabular-nums break-all">{formatINR(result.initialInvestment)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Returns</p>
-          <p className="text-lg font-bold text-green-500">{formatINR(result.estimatedReturns)}</p>
+          <p className={`text-sm sm:text-base lg:text-lg font-bold tabular-nums break-all ${result.estimatedReturns >= 0 ? 'text-green-500' : 'text-red-500'}`}>{formatINR(result.estimatedReturns)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Total Value</p>
-          <p className="text-lg font-bold text-primary">{formatINR(result.totalValue)}</p>
+          <p className="text-sm sm:text-base lg:text-lg font-bold text-primary tabular-nums break-all">{formatINR(result.totalValue)}</p>
         </div>
       </div>
 
@@ -103,8 +103,8 @@ export function LumpsumCalculator() {
             {result.yearlyBreakdown.map((row) => (
               <tr key={row.year} className="border-b border-border/50">
                 <td className="px-2 py-1.5 font-medium">{row.year}</td>
-                <td className="px-2 py-1.5 text-right text-green-500">{formatINR(row.returns)}</td>
-                <td className="px-2 py-1.5 text-right font-medium">{formatINR(row.value)}</td>
+                <td className={`px-2 py-1.5 text-right tabular-nums ${row.returns >= 0 ? 'text-green-500' : 'text-red-500'}`}>{formatINR(row.returns)}</td>
+                <td className="px-2 py-1.5 text-right font-medium tabular-nums">{formatINR(row.value)}</td>
               </tr>
             ))}
           </tbody>

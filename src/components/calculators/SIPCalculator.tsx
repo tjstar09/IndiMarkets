@@ -5,52 +5,31 @@ import type { SIPInput, SIPResult } from '@/types/stock';
 
 function calculateSIP(input: SIPInput): SIPResult {
   const r = input.expectedReturn / 100 / 12;
-  const n = input.timePeriod * 12;
-  const stepUp = input.stepUpPercent || 0;
 
   let totalInvested = 0;
-  let totalValue = 0;
+  let balance = 0;
   const yearlyBreakdown: SIPResult['yearlyBreakdown'] = [];
-  let currentMonthly = input.monthlyInvestment;
 
   for (let year = 1; year <= input.timePeriod; year++) {
+    const monthlyAmount = input.monthlyInvestment * Math.pow(1 + (input.stepUpPercent || 0) / 100, year - 1);
     let yearInvested = 0;
-    let yearValue = 0;
 
     for (let month = 0; month < 12; month++) {
-      const monthIndex = (year - 1) * 12 + month;
-      if (stepUp > 0 && month === 0 && year > 1) {
-        currentMonthly *= 1 + stepUp / 100;
-      }
-      yearInvested += currentMonthly;
-      const remainingMonths = n - monthIndex - 1;
-      yearValue += currentMonthly * Math.pow(1 + r, remainingMonths + 1);
+      balance = (balance + monthlyAmount) * (1 + r);
+      yearInvested += monthlyAmount;
     }
 
     totalInvested += yearInvested;
-    totalValue = yearValue;
 
     yearlyBreakdown.push({
       year,
       invested: totalInvested,
-      returns: totalValue - totalInvested,
-      value: totalValue,
+      returns: balance - totalInvested,
+      value: balance,
     });
   }
 
-  if (stepUp > 0) {
-    let finalMonthly = input.monthlyInvestment;
-    for (let y = 1; y < input.timePeriod; y++) finalMonthly *= 1 + stepUp / 100;
-    const lastYearMonths = n - (input.timePeriod - 1) * 12;
-    for (let m = 0; m < lastYearMonths; m++) {
-      totalInvested += finalMonthly;
-      totalValue += finalMonthly * Math.pow(1 + r, lastYearMonths - m);
-    }
-  } else {
-    totalInvested = input.monthlyInvestment * n;
-    totalValue = input.monthlyInvestment * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
-  }
-
+  const totalValue = balance;
   const inflationAdjusted = input.inflationRate
     ? {
         totalValue: totalValue / Math.pow(1 + input.inflationRate / 100, input.timePeriod),
@@ -124,17 +103,17 @@ export function SIPCalculator() {
 
       {/* Results */}
       <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-muted/30">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Invested</p>
-          <p className="text-lg font-bold">{formatINR(result.totalInvested)}</p>
+          <p className="text-sm sm:text-base lg:text-lg font-bold tabular-nums break-all">{formatINR(result.totalInvested)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Returns</p>
-          <p className="text-lg font-bold text-green-500">{formatINR(result.estimatedReturns)}</p>
+          <p className={`text-sm sm:text-base lg:text-lg font-bold tabular-nums break-all ${result.estimatedReturns >= 0 ? 'text-green-500' : 'text-red-500'}`}>{formatINR(result.estimatedReturns)}</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-muted-foreground">Total Value</p>
-          <p className="text-lg font-bold text-primary">{formatINR(result.totalValue)}</p>
+          <p className="text-sm sm:text-base lg:text-lg font-bold text-primary tabular-nums break-all">{formatINR(result.totalValue)}</p>
         </div>
       </div>
 
@@ -153,9 +132,9 @@ export function SIPCalculator() {
             {result.yearlyBreakdown.map((row) => (
               <tr key={row.year} className="border-b border-border/50">
                 <td className="px-2 py-1.5 font-medium">{row.year}</td>
-                <td className="px-2 py-1.5 text-right">{formatINR(row.invested)}</td>
-                <td className="px-2 py-1.5 text-right text-green-500">{formatINR(row.returns)}</td>
-                <td className="px-2 py-1.5 text-right font-medium">{formatINR(row.value)}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{formatINR(row.invested)}</td>
+                <td className={`px-2 py-1.5 text-right tabular-nums ${row.returns >= 0 ? 'text-green-500' : 'text-red-500'}`}>{formatINR(row.returns)}</td>
+                <td className="px-2 py-1.5 text-right font-medium tabular-nums">{formatINR(row.value)}</td>
               </tr>
             ))}
           </tbody>
