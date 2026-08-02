@@ -1,6 +1,7 @@
 /**
  * SearchAutocomplete - Stock search with autocomplete suggestions
- * Falls back to local data when API is unavailable
+ * Reusable across header, trade forms, and command palette.
+ * Falls back to local data when API is unavailable.
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -10,10 +11,22 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useStockSearch } from '@/services/hooks';
 import type { SearchResult } from '@/services/stockService';
 
+type AutocompleteVariant = 'default' | 'compact' | 'inline';
+
 interface SearchAutocompleteProps {
   query: string;
   onSelect: (symbol: string) => void;
   className?: string;
+  /** Visual variant: default (header), compact (trade form), inline (command palette) */
+  variant?: AutocompleteVariant;
+  /** Text shown in the footer row */
+  footerText?: string;
+  /** Max suggestions to show */
+  maxResults?: number;
+  /** Whether to show the footer hint */
+  showFooter?: boolean;
+  /** Whether the dropdown is open (controlled) */
+  open?: boolean;
 }
 
 // Local fallback data for when API is unavailable
@@ -42,11 +55,23 @@ const LOCAL_STOCKS: SearchResult[] = [
   { symbol: 'SENSEX', name: 'S&P BSE Sensex', exchange: 'BSE', type: 'index' },
 ];
 
-export function SearchAutocomplete({ query, onSelect, className }: SearchAutocompleteProps) {
+export function SearchAutocomplete({
+  query,
+  onSelect,
+  className,
+  variant = 'default',
+  footerText = 'Press Enter to open stock page',
+  maxResults = 10,
+  showFooter = true,
+  open: controlledOpen,
+}: SearchAutocompleteProps) {
   const [selectedIndex, setSelectedIndex] = useState(-1);
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
   const debouncedQuery = useDebounce(query, 200);
+
+  // Allow controlled or uncontrolled open state
+  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
 
   const { data: apiResults, isLoading } = useStockSearch(debouncedQuery, debouncedQuery.length >= 2);
 
@@ -59,17 +84,20 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
           debouncedQuery.length >= 1 &&
           (s.symbol.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
            s.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
-      ).slice(0, 10);
+      ).slice(0, maxResults);
+
+  const visibleSuggestions = suggestions.slice(0, maxResults);
 
   useEffect(() => {
-    if (debouncedQuery.length >= 1 && suggestions.length > 0) {
-      setIsOpen(true);
+    if (controlledOpen !== undefined) return; // Don't control internal state if externally controlled
+    if (debouncedQuery.length >= 1 && visibleSuggestions.length > 0) {
+      setInternalOpen(true);
       setSelectedIndex(-1);
     } else if (debouncedQuery.length < 1) {
-      setIsOpen(false);
+      setInternalOpen(false);
       setSelectedIndex(-1);
     }
-  }, [debouncedQuery, suggestions.length]);
+  }, [debouncedQuery, visibleSuggestions.length, controlledOpen]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (!isOpen) return;
@@ -77,7 +105,7 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        setSelectedIndex((prev) => Math.min(prev + 1, suggestions.length - 1));
+        setSelectedIndex((prev) => Math.min(prev + 1, visibleSuggestions.length - 1));
         break;
       case 'ArrowUp':
         e.preventDefault();
@@ -85,16 +113,16 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
         break;
       case 'Enter':
         e.preventDefault();
-        if (selectedIndex >= 0 && suggestions[selectedIndex]) {
-          onSelect(suggestions[selectedIndex].symbol);
-          setIsOpen(false);
+        if (selectedIndex >= 0 && visibleSuggestions[selectedIndex]) {
+          onSelect(visibleSuggestions[selectedIndex].symbol);
+          setInternalOpen(false);
         }
         break;
       case 'Escape':
-        setIsOpen(false);
+        setInternalOpen(false);
         break;
     }
-  }, [isOpen, suggestions, selectedIndex, onSelect]);
+  }, [isOpen, visibleSuggestions, selectedIndex, onSelect]);
 
   useEffect(() => {
     if (selectedIndex >= 0 && listRef.current) {
@@ -107,56 +135,90 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
 
   if (!isOpen || debouncedQuery.length < 1) return null;
 
+  // Compact variant: smaller padding, no index badges
+  const isCompact = variant === 'compact';
+  // Inline variant: minimal styling for embedding in other lists
+  const isInline = variant === 'inline';
+
   return (
     <ul
       ref={listRef}
       className={cn(
-        'absolute top-full left-0 right-0 z-50 mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden',
+        'absolute z-50 bg-background border border-border shadow-lg overflow-hidden',
+        // Positioning varies by context
+        isInline
+          ? 'left-0 right-0 mt-1 rounded-lg'
+          : 'top-full left-0 right-0 mt-1 rounded-lg',
         className
       )}
       onKeyDown={handleKeyDown}
       role="listbox"
       aria-label="Stock suggestions"
     >
-      {isLoading && suggestions.length === 0 ? (
-        <li className="px-3 py-3 text-center text-sm text-muted-foreground">
+      {isLoading && visibleSuggestions.length === 0 ? (
+        <li className={cn(
+          'text-center text-muted-foreground',
+          isCompact ? 'px-3 py-2 text-xs' : 'px-3 py-3 text-sm'
+        )}>
           Searching...
         </li>
-      ) : suggestions.length > 0 ? (
+      ) : visibleSuggestions.length > 0 ? (
         <>
-          {suggestions.map((stock, index) => (
+          {visibleSuggestions.map((stock, index) => (
             <li
               key={stock.symbol}
               className={cn(
-                'flex items-center justify-between px-3 py-2 hover:bg-accent cursor-pointer transition-colors',
+                'flex items-center justify-between cursor-pointer transition-colors',
+                isCompact
+                  ? 'px-2.5 py-1.5 hover:bg-accent'
+                  : 'px-3 py-2 hover:bg-accent',
                 index === selectedIndex && 'bg-accent'
               )}
               role="option"
               aria-selected={index === selectedIndex}
-              onClick={() => onSelect(stock.symbol)}
+              onClick={() => {
+                onSelect(stock.symbol);
+                setInternalOpen(false);
+              }}
               onMouseEnter={() => setSelectedIndex(index)}
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-foreground truncate">{stock.symbol}</span>
-                  {stock.type === 'index' && (
+                  <span className={cn(
+                    'font-medium text-foreground truncate',
+                    isCompact ? 'text-xs' : 'text-sm'
+                  )}>{stock.symbol}</span>
+                  {!isCompact && stock.type === 'index' && (
                     <span className="text-xs px-1.5 py-0.5 bg-muted rounded text-muted-foreground">Index</span>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground truncate">{stock.name}</p>
+                {!isCompact && (
+                  <p className="text-sm text-muted-foreground truncate">{stock.name}</p>
+                )}
+                {isCompact && (
+                  <p className="text-xs text-muted-foreground truncate">{stock.name}</p>
+                )}
               </div>
-              <ChevronRight size={16} className="text-muted-foreground flex-shrink-0 ml-2" />
+              {!isCompact && (
+                <ChevronRight size={16} className="text-muted-foreground flex-shrink-0 ml-2" />
+              )}
             </li>
           ))}
-          <li key="search-footer" className="border-t border-border px-3 py-2 text-center text-sm text-muted-foreground">
-            Press Enter to open stock page
-          </li>
+          {showFooter && (
+            <li className={cn(
+              'border-t border-border text-center text-muted-foreground',
+              isCompact ? 'px-3 py-1.5 text-[10px]' : 'px-3 py-2 text-sm'
+            )}>
+              {footerText}
+            </li>
+          )}
         </>
       ) : (
-        <li className="px-3 py-3">
-          <p className="text-sm text-muted-foreground">
-            No results for &quot;{debouncedQuery}&quot;
-          </p>
+        <li className={cn(
+          'text-center text-muted-foreground',
+          isCompact ? 'px-3 py-2 text-xs' : 'px-3 py-3 text-sm'
+        )}>
+          No results for &quot;{debouncedQuery}&quot;
         </li>
       )}
     </ul>

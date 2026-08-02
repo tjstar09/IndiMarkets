@@ -1,5 +1,11 @@
 # IndiMarkets Frontend - Progress Tracker
 
+## Current Status: Production-ready frontend with live data
+
+All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Multi-source RSS news. Stock autocomplete across the app. Graceful fallback when server is offline.
+
+---
+
 ## Completed Features
 
 ### Core Infrastructure
@@ -10,127 +16,120 @@
 - [x] Router setup with lazy-loaded pages
 - [x] Zustand stores (9 stores, all with persistence)
 - [x] Comprehensive type system (11 type files, 5000+ lines)
-- [x] Constants file (1145 lines - indices, indicators, tools, etc.)
+- [x] Constants file (indices, indicators, tools, etc.)
 - [x] Utility functions (formatters, cn, debounce)
+- [x] ErrorBoundary component wrapping app and SearchAutocomplete
+- [x] React Query configured with retry: false, no aggressive polling
+
+### Backend API Server (`server/server.js`)
+- [x] Express server on port 3001 with CORS
+- [x] yahoo-finance2 v4 (upgraded from v2 to fix 429 rate limiting)
+- [x] Endpoints: `/api/stock/quote`, `/api/stock/quotes`, `/api/stock/history`, `/api/stock/fundamentals`, `/api/stock/search`, `/api/indices`, `/api/news`
+- [x] Sequential fetching with 150-200ms delay to avoid rate limiting
+- [x] In-memory cache (1min quotes, 5min history, 10min fundamentals)
+- [x] All endpoints return 200 with empty data on error (frontend shows mock)
+- [x] Global uncaughtException/unhandledRejection handlers prevent crashes
+- [x] History endpoint filters out null OHLC candles (Yahoo sparse data)
+- [x] Search endpoint filters to NSE only (BSE rarely returned in Yahoo search)
+
+### Multi-Source RSS News (`server/server.js`)
+- [x] 6 Indian market RSS feeds: CNBC-TV18, Economic Times, LiveMint, MoneyControl, Business Standard, NDTV Profit
+- [x] Server-side XML parsing with xml2js
+- [x] Parallel fetch with Promise.allSettled (no crash on individual feed failure)
+- [x] Title-based deduplication across sources
+- [x] Stock symbol extraction from article text (known NSE tickers)
+- [x] 5-minute cache for aggregated news
+
+### Frontend Service Layer (`src/services/`)
+- [x] `api.ts` - Axios client with error interceptor
+- [x] `stockService.ts` - getQuote, getQuotes, getHistory, getFundamentals, searchStocks, getIndices
+- [x] `newsService.ts` - getGeneralNews
+- [x] `hooks.ts` - All React Query hooks with retry: false, staleTime 5-10min
+- [x] Mock data fallback in every page (works without server)
 
 ### Layout Components
 - [x] MainLayout - App shell with sidebar + header + outlet
 - [x] Sidebar - Collapsible nav with watchlists section
-- [x] Header - Search, theme toggle, notifications, user menu
-- [x] CommandPalette - Cmd+K with fuzzy search
+- [x] Header - Search with autocomplete (desktop + mobile), theme toggle, notifications
+- [x] CommandPalette - Cmd+K with live stock search results + commands
 
-### Pages Completed
-- [x] HomePage - Dashboard with MarketIndices, TopGainers, TopLosers, SectorPerformance
-- [x] StockPage - Stock detail with header, chart, fundamentals, actions
-- [x] WatchlistsPage - Watchlist management with sidebar, table, create dialog
-- [x] NotFoundPage - 404 page
-- [x] StockNotFound - Stock not found with ASCII bull vs bear art and "Did you mean" suggestions
+### Pages (all 11 complete)
+- [x] **HomePage** - Dashboard with MarketIndices, TopGainers, TopLosers, SectorPerformance
+- [x] **StockPage** - Stock detail with header, chart, fundamentals, actions (no mock data, clean error state)
+- [x] **WatchlistsPage** - Watchlist management with sidebar, table, create dialog
+- [x] **NewsPage** - Multi-source RSS news with category tabs, sentiment overview, source filter
+- [x] **ScreenerPage** - Stock screener with filter panel, results table, bulk actions
+- [x] **SimulationPage** - Paper trading with portfolio, trade form (with autocomplete), order history
+- [x] **CalculatorsPage** - SIP, Lumpsum, Returns calculators
+- [x] **HeatmapPage** - Market heatmap visualization
+- [x] **IpoPage** - IPO calendar/listings
+- [x] **SettingsPage** - Theme + app settings
+- [x] **NotFoundPage** - 404 page
 
 ### Components Built
 - [x] **Dashboard**: WidgetCard, StockQuoteRow, MarketIndices, TopGainers, TopLosers, SectorPerformance
 - [x] **Stock**: StockHeader, StockChart, StockFundamentals, StockActions, StockNotFound
 - [x] **Watchlist**: WatchlistHeader, WatchlistTable, CreateWatchlistDialog, WatchlistSidebar
-- [x] **Common**: LoadingSkeleton (16 variants), SearchAutocomplete, ThemeProvider
+- [x] **News**: NewsCard, NewsCategoryTabs, BreakingNewsBar, NewsFilterBar, SentimentOverview, SentimentBadge
+- [x] **Simulation**: TradeForm (with autocomplete), PortfolioSummary, OrderHistory
+- [x] **Screener**: ScreenerFilterPanel, ScreenerResultsTable
+- [x] **Calculators**: SIPCalculator, LumpsumCalculator, ReturnsCalculator
+- [x] **Common**: LoadingSkeleton (16 variants), SearchAutocomplete (3 variants), ErrorBoundary, ThemeProvider
 
----
-
-## Remaining Pages (7 Placeholder Pages)
-
-| # | Page | Store Ready | Types Ready | Priority |
-|---|------|-------------|-------------|----------|
-| 1 | **NewsPage** | ✅ useNewsStore (245 lines) | ✅ news.ts | HIGH |
-| 2 | **SimulationPage** | ✅ useSimulationStore (657 lines) | ✅ simulation.ts | MEDIUM |
-| 3 | **ScreenerPage** | ⚠️ Store needed | ✅ screener.ts | MEDIUM |
-| 4 | **CalculatorsPage** | ⚠️ Store needed | ✅ stock.ts (SIP types) | MEDIUM |
-| 5 | **HeatmapPage** | ⚠️ Store needed | ✅ chart.ts (heatmap types) | LOW |
-| 6 | **IpoPage** | ⚠️ Store needed | ⚠️ Types needed | LOW |
-| 7 | **SettingsPage** | ✅ useThemeStore + useAppStore | ✅ theme.ts | LOW |
+### Stock Autocomplete (cross-app)
+- [x] SearchAutocomplete with `variant` prop (default/compact/inline)
+- [x] Header search (desktop + mobile) - default variant
+- [x] Simulation TradeForm - compact variant with dropdown
+- [x] CommandPalette - inline stock results as "Stocks" category
+- [x] NewsFilterBar - quick stock symbol pill suggestions
 
 ---
 
 ## Known Issues
 
-### TypeScript Errors — FIXED in `efd136d`
-- [x] `CommandPalette.tsx:262` - Property 'items' does not exist on type 'CommandItem'
-- [x] `Header.tsx:39` - 'commandPaletteOpen' declared but never read
-- [x] `Header.tsx:41` - 'shortcutsHelpOpen' declared but never read
-- [x] `Header.tsx:48` - 'setColorScheme' declared but never read
-- [x] `MainLayout.tsx:5` - 'Navigate' imported but never used
-- [x] `Sidebar.tsx:8-15` - Multiple unused imports (LayoutDashboard, BookOpen, Search, etc.)
-- [x] `Sidebar.tsx:33` - 'setSidebarOpen' declared but never read
-- [x] `routes.tsx:9` - 'Outlet' imported but never used
-- [x] `NotFoundPage.tsx:6` - 'Search' imported but never used
-
 ### Build Issue (Pre-existing, unfixed)
 - [ ] `npm run build` fails with `Invalid empty selector` from LightningCSS minification
-  in `src/styles/animations.css:1014` (the `*` / `*::before` / `*::after` selectors
-  inside `@media (prefers-reduced-motion: reduce)`). Dev server works fine. Documented
-  in `.claude/skills/run-frontend/SKILL.md` Gotchas section.
+  in `src/styles/animations.css`. Dev server works fine.
 
-### Missing Infrastructure
-- [ ] **No API layer** - `src/services/` is empty (axios + react-query installed but unused)
-- [ ] **No authentication** - User is always "Guest"
-- [ ] **All data is mock** - Hardcoded in components or empty store arrays
+### BSE (.BO) Limitations
+- [ ] BSE symbols work via direct URL (`/stock/INFY.BO`) but are not discoverable through search
+- [ ] Yahoo Finance returns sparse/null OHLC data for BSE symbols (filtered server-side + client-side)
 
-### Minor Issues
+### Minor
+- [ ] No authentication - User is always "Guest"
+- [ ] No WebSocket real-time updates (planned in types but not implemented)
 - [ ] `useAlertStore` not exported from `store/index.ts` barrel file
-- [ ] `SearchAutocomplete` uses hardcoded MOCK_SUGGESTIONS (16 stocks)
-
-### Known UX Issues
-- [ ] **Search suggestions break after hitting error page** - After navigating to an invalid stock URL (e.g., `/stock/XYZ123`), the search autocomplete dropdown stops appearing for subsequent searches. Requires page refresh to restore functionality. Root cause: likely related to React Router navigation clearing component state or lazy-loaded component not re-mounting properly.
-- [ ] **"Did you mean" suggestions use basic fuzzy matching** - The `findSimilarStocks` function uses character sequence matching which can produce unexpected results for very short queries (1-2 chars). Needs tuning or a proper fuzzy search library.
 
 ---
 
-## Recommended Build Order
-
-### Phase 1 - Core Features (Next)
-1. **WatchlistsPage** - Store is complete, ties into existing favorites, core user feature
-2. **NewsPage** - Store is complete, straightforward content page
-3. **ScreenerPage** - Needs store creation, but types/presets are defined
-
-### Phase 2 - Advanced Features
-4. **SimulationPage** - Most complex store (657 lines), Indian brokerage calculations, unique differentiator
-5. **CalculatorsPage** - SIP/Lumpsum/Returns calculators, types defined in stock.ts
-
-### Phase 3 - Visual Features
-6. **HeatmapPage** - Market heatmap visualization, types in chart.ts
-7. **IpoPage** - IPO calendar/listing, needs types
-8. **SettingsPage** - Theme + app settings, stores exist
-
-### Phase 4 - Infrastructure
-9. **API Layer** - Create services with axios + react-query
-10. **Authentication** - Login/register flow
-11. **Real Data Integration** - Replace mock data with API calls
-
----
-
-## Git History
+## Git History (Recent)
 
 | Commit | Branch | Description |
 |--------|--------|-------------|
-| `1f7d978` | master | Initial commit: project scaffold |
-| `1f1bad6` | master | fix: remove duplicate BrowserRouter |
-| `1333742` → `9a9077a` | feat/dashboard-widgets → master | feat(dashboard): widget components |
-| `4170f94` | feat/stock-page → master | feat(stock): stock detail page |
-| `964a3cc` | master | Merge feat/stock-page |
-| `5c7405e` | feat/watchlists-page | feat(watchlists): watchlist management page |
-| `6a74827` | feat/watchlists-page | docs: add progress tracking file |
-| `3b6cf09` | feat/watchlists-page | fix(search): add autocomplete to desktop search |
-| `418c875` | feat/watchlists-page | feat(stock): stock not-found page with ASCII art |
-| `1d280fb` | feat/watchlists-page | fix(search): autocomplete dropdown closing prematurely |
-| `9012d3a` | feat/watchlists-page | fix: add missing mock stocks and fix search state |
-| `20d561c` | feat/watchlists-page | feat(search): add "Did you mean" fuzzy matching |
-| `a09864c` | master | docs: update progress with known search issue and recent commits |
-| `efd136d` | feat/add-claude-skill-fix-tsc-errors | fix(ts): clear all pre-existing TSC errors + add run-frontend Claude skill |
-| `9765232` | feat/add-claude-skill-fix-tsc-errors → master | chore(skill): clean up skill (remove stray screenshot, gitignore runtime outputs, cross-platform SKILL.md) |
+| `614b261` | feat/news-sources | feat: stock autocomplete across the app |
+| `2ec74ab` | feat/news-sources | feat: multi-source RSS news aggregation |
+| `a760cf8` | feat/news-sources | Fix: filter null OHLC values client-side in StockChart |
+| `69b3a0c` | feat/news-sources | Fix: filter null OHLC candles from Yahoo Finance history |
+| `77d202b` | master | Fix: BSE search filtering, remove mock data, fix search dropdown |
+| `704d122` | master | Fix: remove duplicate search dropdown on tablet screens |
+| `e86aaa2` | master | Fix: price change sign display + SearchAutocomplete key warning |
+| `f33cbe0` | master | Fix: Upgrade yahoo-finance2 v2 -> v4 to fix Yahoo 429 rate limiting |
+| `591c146` | master | Fix: Stop Yahoo Finance rate limiting from crashing the app |
+| `4035bb4` | master | Fix: Add ErrorBoundary + StockPage mock data for all dashboard stocks |
+| `6f8a286` | master | Fix: Add mock data fallbacks so app works without backend server |
+| `98edf03` | master | Wire React Query hooks into pages to replace mock data with live API |
+| `a0a8bc5` | master | feat(api): add Yahoo Finance backend proxy + frontend service layer |
+| `ae735ae` | master | feat(pages): build CalculatorsPage, HeatmapPage, IpoPage, SettingsPage |
+| `b2ff7c3` | master | feat(pages): build NewsPage, ScreenerPage, SimulationPage |
+| `efd136d` | master | fix(ts): clear all pre-existing TSC errors |
 
 ---
 
-## Tech Debt Notes
+## Tech Debt
 
-1. Mock data is scattered across components - should centralize in services
-2. No error boundaries for graceful error handling
-3. No loading states for page transitions (only component-level)
-4. CommandPalette type mismatch needs investigation
-5. Sidebar has many unused imports that should be cleaned up
+1. Mock data is scattered across page components - should centralize in services
+2. No pagination on news or screener results
+3. No real sentiment analysis (all articles return NEUTRAL)
+4. No stock symbol extraction from news articles on the client side
+5. CommandPalette `createWatchlist` uses `prompt()` instead of a proper dialog
+6. Calculators don't accept stock symbols (purely numerical)

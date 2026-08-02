@@ -1,15 +1,37 @@
 /**
  * CommandPalette - Cmd+K quick action palette
+ * Includes live stock search results when query matches stock symbols.
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import React from 'react';
-import { Search, Zap, BookOpen, Plus, HelpCircle, ChevronRight } from 'lucide-react';
+import { Search, Zap, BookOpen, Plus, HelpCircle, ChevronRight, TrendingUp } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAppStore } from '@/store/useAppStore';
 import { NAV_ITEMS, ROUTE_PATHS } from '@/config/routes';
 import { useWatchlistStore } from '@/store/useWatchlistStore';
 import { useNavigate } from 'react-router-dom';
+import { useStockSearch } from '@/services/hooks';
+import { useDebounce } from '@/hooks/useDebounce';
+
+// Local fallback for instant stock results
+const LOCAL_STOCKS = [
+  { symbol: 'RELIANCE', name: 'Reliance Industries Ltd' },
+  { symbol: 'TCS', name: 'Tata Consultancy Services Ltd' },
+  { symbol: 'HDFCBANK', name: 'HDFC Bank Ltd' },
+  { symbol: 'INFY', name: 'Infosys Ltd' },
+  { symbol: 'ICICIBANK', name: 'ICICI Bank Ltd' },
+  { symbol: 'HINDUNILVR', name: 'Hindustan Unilever Ltd' },
+  { symbol: 'ITC', name: 'ITC Ltd' },
+  { symbol: 'SBIN', name: 'State Bank of India' },
+  { symbol: 'BHARTIARTL', name: 'Bharti Airtel Ltd' },
+  { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank Ltd' },
+  { symbol: 'LT', name: 'Larsen & Toubro Ltd' },
+  { symbol: 'AXISBANK', name: 'Axis Bank Ltd' },
+  { symbol: 'WIPRO', name: 'Wipro Ltd' },
+  { symbol: 'TATAMOTORS', name: 'Tata Motors Ltd' },
+  { symbol: 'BAJFINANCE', name: 'Bajaj Finance Ltd' },
+];
 
 interface CommandItem {
   id: string;
@@ -19,7 +41,7 @@ interface CommandItem {
   shortcut?: string;
   action: () => void;
   keywords: string[];
-  category: 'navigation' | 'watchlist' | 'action' | 'settings';
+  category: 'navigation' | 'watchlist' | 'action' | 'stocks' | 'settings';
 }
 
 export function CommandPalette() {
@@ -31,6 +53,28 @@ export function CommandPalette() {
   const [items, setItems] = useState<CommandItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+
+  // Stock search for live results
+  const debouncedQuery = useDebounce(query, 200);
+  const { data: apiStockResults } = useStockSearch(debouncedQuery, debouncedQuery.length >= 2);
+
+  // Merge API results with local fallback
+  const stockResults = useMemo(() => {
+    const q = debouncedQuery.toLowerCase();
+    if (q.length < 1) return [];
+
+    // Try API results first
+    if (apiStockResults && apiStockResults.length > 0) {
+      return apiStockResults.slice(0, 5);
+    }
+
+    // Fall back to local data
+    return LOCAL_STOCKS.filter(
+      (s) =>
+        s.symbol.toLowerCase().includes(q) ||
+        s.name.toLowerCase().includes(q)
+    ).slice(0, 5);
+  }, [debouncedQuery, apiStockResults]);
 
   // Build command items
   useEffect(() => {
@@ -111,23 +155,6 @@ export function CommandPalette() {
         category: 'action',
       },
 
-      // Quick stock search (placeholder - would integrate with search API)
-      {
-        id: 'search-stocks',
-        label: 'Search Stocks',
-        description: 'Search for a stock symbol or company name',
-        icon: React.createElement(Search, { size: 16 }),
-        shortcut: '⌘⇧S',
-        action: () => {
-          // Focus search input in header
-          const searchInput = document.querySelector('header input[type="text"]') as HTMLInputElement;
-          searchInput?.focus();
-          setCommandPaletteOpen(false);
-        },
-        keywords: ['search', 'stock', 'symbol', 'find', 'company'],
-        category: 'action',
-      },
-
       // Watchlists
       ...watchlists.slice(0, 5).map((wl) => ({
         id: `watchlist-${wl.id}`,
@@ -147,7 +174,7 @@ export function CommandPalette() {
   }, [watchlists, navigate, setCommandPaletteOpen]);
 
   // Filter items based on query
-  const filteredItems = items.filter((item) => {
+  const filteredItems = useMemo(() => items.filter((item) => {
     if (!query) return true;
     const q = query.toLowerCase();
     return (
@@ -156,7 +183,28 @@ export function CommandPalette() {
       item.keywords.some((k) => k.includes(q)) ||
       item.shortcut?.toLowerCase().includes(q)
     );
-  });
+  }), [items, query]);
+
+  // Build stock result items (appear at the top when query is active)
+  const stockCommandItems = useMemo<CommandItem[]>(() => query.length >= 1
+    ? stockResults.map((s) => ({
+        id: `stock-${s.symbol}`,
+        label: s.symbol,
+        description: s.name,
+        icon: React.createElement(TrendingUp, { size: 16 }),
+        action: () => {
+          navigate(ROUTE_PATHS.STOCK(s.symbol));
+          setCommandPaletteOpen(false);
+        },
+        keywords: [s.symbol.toLowerCase(), s.name.toLowerCase(), 'stock'],
+        category: 'stocks' as const,
+      }))
+    : [], [query, stockResults, navigate, setCommandPaletteOpen]);
+
+  // Merge: stock results first, then filtered commands
+  const allFilteredItems = useMemo(() => query.length >= 1
+    ? [...stockCommandItems, ...filteredItems]
+    : filteredItems, [query, stockCommandItems, filteredItems]);
 
   // Handle keyboard navigation
   useEffect(() => {
@@ -171,7 +219,7 @@ export function CommandPalette() {
           break;
         case 'ArrowDown':
           e.preventDefault();
-          setSelectedIndex((prev) => Math.min(prev + 1, filteredItems.length - 1));
+          setSelectedIndex((prev) => Math.min(prev + 1, allFilteredItems.length - 1));
           break;
         case 'ArrowUp':
           e.preventDefault();
@@ -179,8 +227,8 @@ export function CommandPalette() {
           break;
         case 'Enter':
           e.preventDefault();
-          if (filteredItems[selectedIndex]) {
-            filteredItems[selectedIndex].action();
+          if (allFilteredItems[selectedIndex]) {
+            allFilteredItems[selectedIndex].action();
             setQuery('');
             setSelectedIndex(0);
           }
@@ -190,7 +238,7 @@ export function CommandPalette() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [commandPaletteOpen, filteredItems, selectedIndex, setCommandPaletteOpen]);
+  }, [commandPaletteOpen, allFilteredItems, selectedIndex, setCommandPaletteOpen]);
 
   // Focus input on open
   useEffect(() => {
@@ -204,11 +252,11 @@ export function CommandPalette() {
 
   // Scroll selected item into view
   useEffect(() => {
-    if (listRef.current && filteredItems[selectedIndex]) {
+    if (listRef.current && allFilteredItems[selectedIndex]) {
       const item = listRef.current.children[selectedIndex] as HTMLElement;
       item?.scrollIntoView({ block: 'nearest' });
     }
-  }, [selectedIndex, filteredItems]);
+  }, [selectedIndex, allFilteredItems]);
 
   if (!commandPaletteOpen) return null;
 
@@ -246,19 +294,19 @@ export function CommandPalette() {
         {/* Results */}
         <div className="max-h-96 overflow-y-auto">
           <ul ref={listRef} className="py-2" role="listbox" aria-label="Commands">
-            {filteredItems.length === 0 ? (
+            {allFilteredItems.length === 0 ? (
               <li className="px-4 py-8 text-center text-muted-foreground">
-                No commands found
+                {query ? `No results for "${query}"` : 'Type a command or search...'}
               </li>
             ) : (
               <>
-                {groupItemsByCategory(filteredItems).map((group) => (
+                {groupItemsByCategory(allFilteredItems).map((group) => (
                   <React.Fragment key={group.category}>
                     <li className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-t border-border first:border-0">
                       {group.category}
                     </li>
                     {group.items.map((item) => {
-                      const index = filteredItems.indexOf(item);
+                      const index = allFilteredItems.indexOf(item);
                       const isSelected = index === selectedIndex;
                       return (
                         <li
@@ -316,7 +364,7 @@ interface CommandGroup {
 }
 
 function groupItemsByCategory(items: CommandItem[]): CommandGroup[] {
-  const categories = ['navigation', 'watchlist', 'action', 'settings'] as const;
+  const categories = ['stocks', 'navigation', 'watchlist', 'action', 'settings'] as const;
   const groups: CommandGroup[] = categories
     .map((category): CommandGroup => ({
       category: category.charAt(0).toUpperCase() + category.slice(1),

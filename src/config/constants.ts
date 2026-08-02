@@ -1101,23 +1101,13 @@ export const NEWS_CATEGORIES: NewsCategory[] = [
 ];
 
 export const NEWS_SOURCES = [
-  'Moneycontrol',
+  'CNBC-TV18',
   'Economic Times',
-  'Business Standard',
   'LiveMint',
-  'Financial Express',
-  'Bloomberg Quint',
-  'CNBC TV18',
-  'Zee Business',
-  'Reuters',
-  'Bloomberg',
+  'MoneyControl',
+  'Business Standard',
+  'NDTV Profit',
   'Yahoo Finance',
-  'Investing.com',
-  'TradingView',
-  'NSE India',
-  'BSE India',
-  'SEBI',
-  'RBI',
 ];
 
 // ============================================
