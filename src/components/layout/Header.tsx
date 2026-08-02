@@ -292,7 +292,7 @@ export function Header() {
 
       {/* Mobile search overlay */}
       {showSearch && (
-        <div className="fixed inset-0 z-50 lg:hidden bg-background">
+        <div className="fixed inset-0 z-50 sm:hidden bg-background">
           <div className="p-4">
             <div className="flex items-center gap-2 mb-4">
               <button onClick={() => setShowSearch(false)} className="p-2">

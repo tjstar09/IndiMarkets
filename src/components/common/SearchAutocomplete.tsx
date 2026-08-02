@@ -111,7 +111,7 @@ export function SearchAutocomplete({ query, onSelect, className }: SearchAutocom
     <ul
       ref={listRef}
       className={cn(
-        'absolute top-full left-0 right-0 z-50 mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden',
+        'absolute top-full left-0 right-0 z-50 mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden',
         className
       )}
       onKeyDown={handleKeyDown}
