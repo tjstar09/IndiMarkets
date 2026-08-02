@@ -119,14 +119,16 @@ app.get('/api/stock/history', async (req, res) => {
       interval: String(interval || '1d'),
     });
 
-    const candles = result.quotes.map((q) => ({
-      time: q.date instanceof Date ? q.date.getTime() / 1000 : q.date,
-      open: q.open,
-      high: q.high,
-      low: q.low,
-      close: q.close,
-      volume: q.volume,
-    }));
+    const candles = result.quotes
+      .filter((q) => q.open != null && q.high != null && q.low != null && q.close != null)
+      .map((q) => ({
+        time: q.date instanceof Date ? q.date.getTime() / 1000 : q.date,
+        open: q.open,
+        high: q.high,
+        low: q.low,
+        close: q.close,
+        volume: q.volume,
+      }));
 
     const data = { candles, meta: result.meta };
     setCache(cacheKey, data);
