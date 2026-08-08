@@ -125,7 +125,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 
 | Commit | Branch | Description |
 |--------|--------|-------------|
-| `HEAD` | feat/theme-revamp-modern-themes | feat(theme): 3 theme-factory presets + fix header/toggle, smooth transitions |
+| `2e0765e` | feat/theme-revamp-modern-themes | feat(theme): 3 theme-factory presets + fix header/toggle, smooth transitions |
 | `16c2f28` | feat/web-ui-guidelines | fix(accessibility): Web Interface Guidelines compliance |
 | `614b261` | feat/news-sources | feat: stock autocomplete across the app |
 | `2ec74ab` | feat/news-sources | feat: multi-source RSS news aggregation |
