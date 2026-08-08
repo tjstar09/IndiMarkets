@@ -67,7 +67,7 @@ export function MarketIndices({ loading = false }: MarketIndicesProps) {
             <div
               key={index.symbol}
               className={cn(
-                'bg-background p-3 hover:bg-accent/50 cursor-pointer transition-colors',
+                'bg-background p-3 hover:bg-accent/50 transition-colors',
                 !hasData && 'opacity-50'
               )}
             >

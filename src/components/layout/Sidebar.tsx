@@ -49,7 +49,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'fixed lg:static inset-y-0 left-0 z-40 flex flex-col transition-all duration-200 bg-card border-r border-border',
+        'fixed lg:static inset-y-0 left-0 z-40 flex flex-col transition-[width] duration-200 bg-card border-r border-border',
         sidebarCollapsed ? 'w-16' : 'w-64',
         !sidebarOpen && 'lg:hidden'
       )}

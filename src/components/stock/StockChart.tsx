@@ -198,6 +198,7 @@ export function StockChart({
           <button
             key={tf.value}
             onClick={() => setActiveTimeframe(tf.value)}
+            aria-pressed={activeTimeframe === tf.value}
             className={cn(
               'px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap',
               activeTimeframe === tf.value

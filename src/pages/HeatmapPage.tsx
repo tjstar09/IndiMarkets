@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Map, TrendingUp, TrendingDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { formatIndianNumber, formatChangePercent } from '@/types/screener';
 
@@ -168,7 +169,7 @@ export function HeatmapPage() {
           <div
             key={sector.name}
             className={cn(
-              'rounded-xl border border-border overflow-hidden transition-all',
+              'rounded-xl border border-border overflow-hidden transition-colors',
               selectedSector && 'border-primary/50'
             )}
           >
@@ -197,11 +198,11 @@ export function HeatmapPage() {
               {sector.stocks.map((stock) => {
                 const size = Math.max(60, Math.min(120, stock.marketCap / 50000));
                 return (
-                  <a
+                  <Link
                     key={stock.symbol}
-                    href={`/stock/${stock.symbol}`}
+                    to={`/stock/${stock.symbol}`}
                     className={cn(
-                      'flex flex-col items-center justify-center rounded-lg p-2 transition-all hover:ring-2 hover:ring-primary/50 cursor-pointer',
+                      'flex flex-col items-center justify-center rounded-lg p-2 transition-colors hover:ring-2 hover:ring-primary/50 cursor-pointer',
                       getHeatmapColor(stock.changePercent),
                       getHeatmapTextColor(stock.changePercent)
                     )}
@@ -210,7 +211,7 @@ export function HeatmapPage() {
                     <span className="text-xs font-bold">{stock.symbol}</span>
                     <span className="text-[10px] opacity-80">{formatChangePercent(stock.changePercent)}</span>
                     <span className="text-[9px] opacity-60 mt-0.5">{formatIndianNumber(stock.marketCap)}</span>
-                  </a>
+                  </Link>
                 );
               })}
             </div>

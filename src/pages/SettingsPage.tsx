@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Settings, Palette, Monitor, Bell, RotateCcw } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useThemeStore } from '@/store/useThemeStore';
@@ -21,6 +22,13 @@ export function SettingsPage() {
     { value: 'large', label: 'Large' },
   ];
 
+  const handleReset = () => {
+    if (window.confirm('Reset all settings to defaults?')) {
+      resetTheme();
+      resetApp();
+    }
+  };
+
   return (
     <div className="p-4 space-y-6 max-w-2xl">
       {/* Header */}
@@ -42,67 +50,88 @@ export function SettingsPage() {
         </div>
 
         {/* Theme Mode */}
-        <div>
-          <label className="text-xs text-muted-foreground mb-2 block">Theme</label>
+        <fieldset>
+          <legend className="text-xs text-muted-foreground mb-2 block">Theme</legend>
           <div className="flex gap-2">
             {themeModes.map((mode) => (
-              <button
+              <label
                 key={mode.value}
-                onClick={() => setMode(mode.value)}
                 className={cn(
-                  'flex-1 px-3 py-2 text-sm rounded-lg border transition-colors',
+                  'flex-1 cursor-pointer',
                   themeConfig.mode === mode.value
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                 )}
               >
-                {mode.label}
-              </button>
+                <input
+                  type="radio"
+                  name="theme-mode"
+                  value={mode.value}
+                  checked={themeConfig.mode === mode.value}
+                  onChange={() => setMode(mode.value)}
+                  className="peer sr-only"
+                />
+                <span className="flex justify-center px-3 py-2 text-sm rounded-lg border transition-colors peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring">{mode.label}</span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Color Scheme */}
-        <div>
-          <label className="text-xs text-muted-foreground mb-2 block">Color Scheme</label>
+        <fieldset>
+          <legend className="text-xs text-muted-foreground mb-2 block">Color Scheme</legend>
           <div className="grid grid-cols-4 gap-2">
             {(Object.keys(COLOR_SCHEMES) as ColorScheme[]).map((scheme) => (
-              <button
+              <label
                 key={scheme}
-                onClick={() => setColorScheme(scheme)}
                 className={cn(
-                  'px-3 py-2 text-xs rounded-lg border transition-colors capitalize',
+                  'cursor-pointer',
                   themeConfig.colorScheme === scheme
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                 )}
               >
-                {scheme}
-              </button>
+                <input
+                  type="radio"
+                  name="color-scheme"
+                  value={scheme}
+                  checked={themeConfig.colorScheme === scheme}
+                  onChange={() => setColorScheme(scheme)}
+                  className="peer sr-only"
+                />
+                <span className="flex justify-center px-3 py-2 text-xs rounded-lg border transition-colors capitalize peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring">{scheme}</span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Font Size */}
-        <div>
-          <label className="text-xs text-muted-foreground mb-2 block">Font Size</label>
+        <fieldset>
+          <legend className="text-xs text-muted-foreground mb-2 block">Font Size</legend>
           <div className="flex gap-2">
             {fontSizes.map((size) => (
-              <button
+              <label
                 key={size.value}
-                onClick={() => setFontSize(size.value)}
                 className={cn(
-                  'flex-1 px-3 py-2 text-sm rounded-lg border transition-colors',
+                  'flex-1 cursor-pointer',
                   themeConfig.fontSize === size.value
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                 )}
               >
-                {size.label}
-              </button>
+                <input
+                  type="radio"
+                  name="font-size"
+                  value={size.value}
+                  checked={themeConfig.fontSize === size.value}
+                  onChange={() => setFontSize(size.value)}
+                  className="peer sr-only"
+                />
+                <span className="flex justify-center px-3 py-2 text-sm rounded-lg border transition-colors peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring">{size.label}</span>
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Toggles */}
         <div className="space-y-3">
@@ -175,7 +204,7 @@ export function SettingsPage() {
             <p className="text-xs text-muted-foreground">Restore all settings to defaults</p>
           </div>
           <button
-            onClick={() => { resetTheme(); resetApp(); }}
+            onClick={handleReset}
             className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border border-border text-red-500 hover:bg-red-500/10 transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -193,26 +222,28 @@ function ToggleRow({ label, description, checked, onChange }: {
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const inputId = useId();
   return (
     <div className="flex items-center justify-between">
-      <div>
+      <label htmlFor={inputId} className="cursor-pointer">
         <p className="text-sm font-medium">{label}</p>
         <p className="text-xs text-muted-foreground">{description}</p>
-      </div>
-      <button
-        onClick={() => onChange(!checked)}
-        className={cn(
-          'relative w-10 h-5 rounded-full transition-colors',
-          checked ? 'bg-primary' : 'bg-muted'
-        )}
-      >
-        <span
-          className={cn(
-            'absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white transition-transform',
-            checked && 'translate-x-5'
-          )}
+      </label>
+      <label htmlFor={inputId} className="relative inline-flex items-center cursor-pointer">
+        <input
+          id={inputId}
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className="peer sr-only"
         />
-      </button>
+        <span className="relative w-10 h-5 rounded-full bg-muted transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring" aria-hidden="true">
+          <span
+            className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-5"
+            aria-hidden="true"
+          />
+        </span>
+      </label>
     </div>
   );
 }

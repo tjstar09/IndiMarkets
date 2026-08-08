@@ -4,6 +4,7 @@
  */
 
 import { TrendingDown, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { WidgetCard } from './WidgetCard';
 import { StockQuoteRow } from './StockQuoteRow';
 import { useStockQuotes } from '@/services/hooks';
@@ -64,12 +65,12 @@ export function TopLosers({ limit = 10, loading = false }: TopLosersProps) {
       loading={loading || isLoading}
       error={error?.message || null}
       action={
-        <a
-          href="/screener?sort=losers"
+        <Link
+          to="/screener?sort=losers"
           className="flex items-center gap-1 text-xs text-primary hover:underline"
         >
           View all <ArrowUpRight size={12} />
-        </a>
+        </Link>
       }
       skeletonType="table"
       maxHeight="400px"

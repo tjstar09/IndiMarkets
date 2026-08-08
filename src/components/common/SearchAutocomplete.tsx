@@ -154,19 +154,21 @@ export function SearchAutocomplete({
       onKeyDown={handleKeyDown}
       role="listbox"
       aria-label="Stock suggestions"
+      aria-activedescendant={selectedIndex >= 0 ? `search-option-${visibleSuggestions[selectedIndex]?.symbol}` : undefined}
     >
       {isLoading && visibleSuggestions.length === 0 ? (
         <li className={cn(
           'text-center text-muted-foreground',
           isCompact ? 'px-3 py-2 text-xs' : 'px-3 py-3 text-sm'
         )}>
-          Searching...
+          Searching…
         </li>
       ) : visibleSuggestions.length > 0 ? (
         <>
           {visibleSuggestions.map((stock, index) => (
             <li
               key={stock.symbol}
+              id={`search-option-${stock.symbol}`}
               className={cn(
                 'flex items-center justify-between cursor-pointer transition-colors',
                 isCompact
@@ -218,7 +220,7 @@ export function SearchAutocomplete({
           'text-center text-muted-foreground',
           isCompact ? 'px-3 py-2 text-xs' : 'px-3 py-3 text-sm'
         )}>
-          No results for &quot;{debouncedQuery}&quot;
+          No results for “{debouncedQuery}”
         </li>
       )}
     </ul>

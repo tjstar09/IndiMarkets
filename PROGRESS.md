@@ -83,6 +83,15 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] CommandPalette - inline stock results as "Stocks" category
 - [x] NewsFilterBar - quick stock symbol pill suggestions
 
+### Web Interface Guidelines Compliance (feat/web-ui-guidelines)
+- [x] No `transition: all` - explicit transition properties everywhere
+- [x] Semantic links: StockQuoteRow rows, NewsCard cards, dashboard "View all" links use `<Link>`/`<a>` (no `div onClick`)
+- [x] Native form controls: radio groups/toggles in SettingsPage replaced with real inputs
+- [x] Label associations (`id`/`htmlFor`/`aria-label`) on all form fields
+- [x] `aria-pressed`, `aria-activedescendant`, `role=dialog`/`aria-modal`, `role=alert` where appropriate
+- [x] Removed mobile `autoFocus`; added `aria-labels` on icon-only buttons
+- [x] `prefers-reduced-motion` + focus-visible rings maintained
+
 ---
 
 ## Known Issues
@@ -106,6 +115,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 
 | Commit | Branch | Description |
 |--------|--------|-------------|
+| `16c2f28` | feat/web-ui-guidelines | fix(accessibility): Web Interface Guidelines compliance |
 | `614b261` | feat/news-sources | feat: stock autocomplete across the app |
 | `2ec74ab` | feat/news-sources | feat: multi-source RSS news aggregation |
 | `a760cf8` | feat/news-sources | Fix: filter null OHLC values client-side in StockChart |

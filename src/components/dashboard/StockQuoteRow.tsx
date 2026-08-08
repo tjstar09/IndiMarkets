@@ -3,7 +3,7 @@
  * Shows symbol, name, LTP, change with color coding
  */
 
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { formatPrice, formatPriceChange, formatPriceChangePercent } from '@/utils/formatters';
 import type { Exchange } from '@/types/stock';
@@ -30,24 +30,15 @@ export function StockQuoteRow({
   changePercent,
   className,
 }: StockQuoteRowProps) {
-  const navigate = useNavigate();
   const isPositive = change >= 0;
 
   return (
-    <div
+    <Link
+      to={`/stock/${symbol}`}
       className={cn(
-        'flex items-center justify-between px-4 py-2.5 hover:bg-accent/50 cursor-pointer transition-colors border-b border-border/50 last:border-0',
+        'flex items-center justify-between px-4 py-2.5 hover:bg-accent/50 transition-colors border-b border-border/50 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className
       )}
-      onClick={() => navigate(`/stock/${symbol}`)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          navigate(`/stock/${symbol}`);
-        }
-      }}
     >
       {/* Left: Symbol & Name */}
       <div className="min-w-0 flex-1">
@@ -90,6 +81,6 @@ export function StockQuoteRow({
           </span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
