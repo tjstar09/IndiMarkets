@@ -270,7 +270,12 @@ export function CommandPalette() {
       />
 
       {/* Palette */}
-      <div className="relative w-full max-w-2xl mx-4 bg-popover border border-border rounded-xl shadow-2xl overflow-hidden animate-scale-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="relative w-full max-w-2xl mx-4 bg-popover border border-border rounded-xl shadow-2xl overflow-hidden animate-scale-in"
+  >
         {/* Input */}
         <div className="relative p-4 border-b border-border">
           <div className="relative">
@@ -281,6 +286,7 @@ export function CommandPalette() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Type a command or search..."
+              aria-label="Search commands"
               className="w-full pl-10 pr-10 py-3 bg-background border border-input rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-ring"
               autoComplete="off"
               spellCheck={false}
@@ -292,11 +298,11 @@ export function CommandPalette() {
         </div>
 
         {/* Results */}
-        <div className="max-h-96 overflow-y-auto">
+        <div className="max-h-96 overflow-y-auto overscroll-contain">
           <ul ref={listRef} className="py-2" role="listbox" aria-label="Commands">
             {allFilteredItems.length === 0 ? (
               <li className="px-4 py-8 text-center text-muted-foreground">
-                {query ? `No results for "${query}"` : 'Type a command or search...'}
+                {query ? `No results for “${query}”` : 'Type a command or search...'}
               </li>
             ) : (
               <>

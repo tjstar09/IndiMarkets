@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ShoppingCart, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { formatINR } from '@/utils/formatters';
@@ -19,6 +19,7 @@ export function TradeForm({
   className,
 }: TradeFormProps) {
   const { portfolio, executeBuy, executeSell } = useSimulationStore();
+  const formId = useId();
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [symbol, setSymbol] = useState(defaultSymbol);
   const [exchange, setExchange] = useState<'NSE' | 'BSE'>(defaultExchange);
@@ -70,6 +71,7 @@ export function TradeForm({
         <button
           type="button"
           onClick={() => setSide('BUY')}
+          aria-pressed={side === 'BUY'}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors',
             side === 'BUY'
@@ -83,6 +85,7 @@ export function TradeForm({
         <button
           type="button"
           onClick={() => setSide('SELL')}
+          aria-pressed={side === 'SELL'}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors',
             side === 'SELL'
@@ -98,13 +101,16 @@ export function TradeForm({
       {/* Symbol & Exchange */}
       <div className="grid grid-cols-3 gap-2">
         <div className="col-span-2 relative">
-          <label className="text-xs text-muted-foreground mb-1 block">Symbol</label>
+          <label htmlFor={`${formId}-symbol`} className="text-xs text-muted-foreground mb-1 block">Symbol</label>
           <input
+            id={`${formId}-symbol`}
             type="text"
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
             placeholder="RELIANCE"
             autoComplete="off"
+            name="symbol"
+            spellCheck={false}
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           <SearchAutocomplete
@@ -119,10 +125,12 @@ export function TradeForm({
           />
         </div>
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Exchange</label>
+          <label htmlFor={`${formId}-exchange`} className="text-xs text-muted-foreground mb-1 block">Exchange</label>
           <select
+            id={`${formId}-exchange`}
             value={exchange}
             onChange={(e) => setExchange(e.target.value as 'NSE' | 'BSE')}
+            name="exchange"
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             <option value="NSE">NSE</option>
@@ -136,6 +144,7 @@ export function TradeForm({
         <button
           type="button"
           onClick={() => setOrderType('MARKET')}
+          aria-pressed={orderType === 'MARKET'}
           className={cn(
             'flex-1 py-1.5 text-xs rounded-lg border transition-colors',
             orderType === 'MARKET'
@@ -148,6 +157,7 @@ export function TradeForm({
         <button
           type="button"
           onClick={() => setOrderType('LIMIT')}
+          aria-pressed={orderType === 'LIMIT'}
           className={cn(
             'flex-1 py-1.5 text-xs rounded-lg border transition-colors',
             orderType === 'LIMIT'
@@ -162,25 +172,31 @@ export function TradeForm({
       {/* Quantity & Price */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Quantity</label>
+          <label htmlFor={`${formId}-quantity`} className="text-xs text-muted-foreground mb-1 block">Quantity</label>
           <input
+            id={`${formId}-quantity`}
             type="number"
             value={quantity}
             onChange={(e) => setQuantity(Number(e.target.value))}
             min={1}
+            name="quantity"
+            inputMode="numeric"
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">
+          <label htmlFor={`${formId}-price`} className="text-xs text-muted-foreground mb-1 block">
             Price {orderType === 'MARKET' && <span className="text-muted-foreground/50">(est.)</span>}
           </label>
           <input
+            id={`${formId}-price`}
             type="number"
             value={price}
             onChange={(e) => setPrice(Number(e.target.value))}
             min={0}
             step={0.01}
+            name="price"
+            inputMode="decimal"
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
@@ -205,7 +221,7 @@ export function TradeForm({
       )}
 
       {error && (
-        <p className="text-xs text-red-500">{error}</p>
+        <p className="text-xs text-red-500" role="alert">{error}</p>
       )}
 
       <button

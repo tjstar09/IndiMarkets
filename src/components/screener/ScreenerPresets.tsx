@@ -36,7 +36,8 @@ export function ScreenerPresets({ className }: { className?: string }) {
                   e.stopPropagation();
                   deletePreset(preset.id);
                 }}
-                className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/10 hover:text-destructive transition-all"
+                className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/10 hover:text-destructive transition-opacity"
+                aria-label={`Delete preset ${preset.name}`}
               >
                 <Trash2 className="h-3 w-3" />
               </button>

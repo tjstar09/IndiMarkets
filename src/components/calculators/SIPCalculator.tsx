@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import { IndianRupee } from 'lucide-react';
 import { formatINR } from '@/utils/formatters';
 import type { SIPInput, SIPResult } from '@/types/stock';
@@ -47,6 +47,7 @@ function calculateSIP(input: SIPInput): SIPResult {
 }
 
 export function SIPCalculator() {
+  const formId = useId();
   const [input, setInput] = useState<SIPInput>({
     monthlyInvestment: 10000,
     expectedReturn: 12,
@@ -61,11 +62,14 @@ export function SIPCalculator() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Monthly Investment</label>
+          <label htmlFor={`${formId}-monthly`} className="text-xs text-muted-foreground mb-1 block">Monthly Investment</label>
           <div className="relative">
-            <IndianRupee className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <IndianRupee className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             <input
+              id={`${formId}-monthly`}
               type="number"
+              name="monthlyInvestment"
+              inputMode="numeric"
               value={input.monthlyInvestment}
               onChange={(e) => setInput({ ...input, monthlyInvestment: Number(e.target.value) })}
               className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"
@@ -73,27 +77,37 @@ export function SIPCalculator() {
           </div>
         </div>
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Expected Return (% p.a.)</label>
+          <label htmlFor={`${formId}-return`} className="text-xs text-muted-foreground mb-1 block">Expected Return (% p.a.)</label>
           <input
+            id={`${formId}-return`}
             type="number"
+            name="expectedReturn"
+            inputMode="decimal"
             value={input.expectedReturn}
             onChange={(e) => setInput({ ...input, expectedReturn: Number(e.target.value) })}
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"
           />
         </div>
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Time Period (Years)</label>
+          <label htmlFor={`${formId}-years`} className="text-xs text-muted-foreground mb-1 block">Time Period (Years)</label>
           <input
+            id={`${formId}-years`}
             type="number"
+            name="timePeriod"
+            inputMode="numeric"
+            min={1}
             value={input.timePeriod}
             onChange={(e) => setInput({ ...input, timePeriod: Number(e.target.value) })}
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"
           />
         </div>
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Annual Step-up (%)</label>
+          <label htmlFor={`${formId}-stepup`} className="text-xs text-muted-foreground mb-1 block">Annual Step-up (%)</label>
           <input
+            id={`${formId}-stepup`}
             type="number"
+            name="stepUpPercent"
+            inputMode="decimal"
             value={input.stepUpPercent || 0}
             onChange={(e) => setInput({ ...input, stepUpPercent: Number(e.target.value) })}
             className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"

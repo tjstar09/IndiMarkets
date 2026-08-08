@@ -12,23 +12,35 @@ interface NewsCardProps {
 }
 
 export function NewsCard({ article, variant = 'default', onClick, className }: NewsCardProps) {
-  const handleClick = () => {
+  const isLink = !!article.url;
+
+  const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (onClick) {
+      e.preventDefault();
       onClick(article);
-    } else if (article.url) {
-      window.open(article.url, '_blank', 'noopener,noreferrer');
     }
   };
+
+  const linkOverlay = isLink ? (
+    <a
+      href={article.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={handleAnchorClick}
+      className="absolute inset-0 z-10 rounded-xl"
+      aria-label={`Read article: ${article.title}`}
+    />
+  ) : null;
 
   if (variant === 'compact') {
     return (
       <article
         className={cn(
-          'flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors group',
+          'relative flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors group',
           className
         )}
-        onClick={handleClick}
       >
+        {linkOverlay}
         <div className="min-w-0 flex-1">
           <h4 className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-primary transition-colors">
             {article.title}
@@ -48,11 +60,11 @@ export function NewsCard({ article, variant = 'default', onClick, className }: N
     return (
       <article
         className={cn(
-          'rounded-xl overflow-hidden border border-border hover:border-primary/50 cursor-pointer transition-all group',
+          'relative rounded-xl overflow-hidden border border-border hover:border-primary/50 transition-colors group',
           className
         )}
-        onClick={handleClick}
       >
+        {linkOverlay}
         {article.imageUrl && (
           <div className="aspect-video overflow-hidden bg-muted">
             <img
@@ -107,11 +119,11 @@ export function NewsCard({ article, variant = 'default', onClick, className }: N
   return (
     <article
       className={cn(
-        'flex gap-4 p-4 rounded-xl border border-border hover:border-primary/50 cursor-pointer transition-all group',
+        'relative flex gap-4 p-4 rounded-xl border border-border hover:border-primary/50 transition-colors group',
         className
       )}
-      onClick={handleClick}
     >
+      {linkOverlay}
       {article.imageUrl && (
         <div className="w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden bg-muted">
           <img

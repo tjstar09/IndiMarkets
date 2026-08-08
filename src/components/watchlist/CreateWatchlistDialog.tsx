@@ -81,15 +81,22 @@ export function CreateWatchlistDialog({ open, onClose }: CreateWatchlistDialogPr
       <div
         className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
+        aria-hidden="true"
       />
 
       {/* Dialog */}
-      <div className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-6 shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Create Watchlist"
+        className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-card p-6 shadow-2xl max-h-[90vh] overflow-y-auto overscroll-contain"
+      >
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-semibold">Create Watchlist</h2>
           <button
             onClick={onClose}
+            aria-label="Close dialog"
             className="p-1 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <X className="h-5 w-5" />
@@ -100,6 +107,7 @@ export function CreateWatchlistDialog({ open, onClose }: CreateWatchlistDialogPr
         <div className="flex gap-2 mb-6">
           <button
             onClick={() => setMode('custom')}
+            aria-pressed={mode === 'custom'}
             className={cn(
               'flex-1 rounded-lg border px-4 py-2 text-sm font-medium transition-colors',
               mode === 'custom'
@@ -111,6 +119,7 @@ export function CreateWatchlistDialog({ open, onClose }: CreateWatchlistDialogPr
           </button>
           <button
             onClick={() => setMode('template')}
+            aria-pressed={mode === 'template'}
             className={cn(
               'flex-1 rounded-lg border px-4 py-2 text-sm font-medium transition-colors',
               mode === 'template'
@@ -133,6 +142,7 @@ export function CreateWatchlistDialog({ open, onClose }: CreateWatchlistDialogPr
                   <button
                     key={template.id}
                     onClick={() => handleTemplateSelect(template.id)}
+                    aria-pressed={selectedTemplate === template.id}
                     className={cn(
                       'flex items-center gap-3 rounded-lg border p-3 text-left transition-colors',
                       selectedTemplate === template.id
@@ -159,24 +169,30 @@ export function CreateWatchlistDialog({ open, onClose }: CreateWatchlistDialogPr
 
         {/* Name */}
         <div className="mb-4">
-          <label className="text-sm font-medium text-foreground">Name</label>
+          <label htmlFor="watchlist-name" className="text-sm font-medium text-foreground">Name</label>
           <input
+            id="watchlist-name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., My Portfolio, Day Trading"
+            name="watchlistName"
+            autoComplete="off"
             className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         {/* Description */}
         <div className="mb-4">
-          <label className="text-sm font-medium text-foreground">Description (optional)</label>
+          <label htmlFor="watchlist-description" className="text-sm font-medium text-foreground">Description (optional)</label>
           <input
+            id="watchlist-description"
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Brief description of this watchlist"
+            name="watchlistDescription"
+            autoComplete="off"
             className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
@@ -184,11 +200,13 @@ export function CreateWatchlistDialog({ open, onClose }: CreateWatchlistDialogPr
         {/* Color Picker */}
         <div className="mb-6">
           <label className="text-sm font-medium text-foreground">Color</label>
-          <div className="flex gap-2 mt-1.5">
+          <div className="flex gap-2 mt-1.5" role="radiogroup" aria-label="Watchlist color">
             {WATCHLIST_COLORS.map((color) => (
               <button
                 key={color}
                 onClick={() => setSelectedColor(color)}
+                aria-label={`Select color ${color}`}
+                aria-pressed={selectedColor === color}
                 className={cn(
                   'h-8 w-8 rounded-full transition-transform',
                   selectedColor === color && 'ring-2 ring-offset-2 ring-foreground scale-110'

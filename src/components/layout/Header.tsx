@@ -147,6 +147,7 @@ export function Header() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => setShowSearch(true)}
                   placeholder="Search stocks (⌘K)..."
+                  aria-label="Search stocks"
                   className="w-full h-9 pl-9 pr-10 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   autoComplete="off"
                 />
@@ -295,7 +296,7 @@ export function Header() {
         <div className="fixed inset-0 z-50 sm:hidden bg-background">
           <div className="p-4">
             <div className="flex items-center gap-2 mb-4">
-              <button onClick={() => setShowSearch(false)} className="p-2">
+              <button onClick={() => setShowSearch(false)} className="p-2" aria-label="Close search">
                 <X size={24} />
               </button>
               <form onSubmit={handleSearchSubmit} className="flex-1 relative">
@@ -305,8 +306,8 @@ export function Header() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search stocks..."
+                  aria-label="Search stocks"
                   className="w-full h-12 pl-10 pr-4 rounded-lg border border-input bg-background text-lg focus:outline-none focus:ring-2 focus:ring-ring"
-                  autoFocus
                   autoComplete="off"
                 />
               </form>

@@ -4,6 +4,7 @@
  */
 
 import { BarChart3, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { WidgetCard } from './WidgetCard';
 import { useDashboardStore } from '@/store/useDashboardStore';
@@ -40,12 +41,12 @@ export function SectorPerformance({ loading = false }: SectorPerformanceProps) {
       icon={<BarChart3 size={16} />}
       loading={loading}
       action={
-        <a
-          href="/heatmap"
+        <Link
+          to="/heatmap"
           className="flex items-center gap-1 text-xs text-primary hover:underline"
         >
           Full heatmap <ArrowUpRight size={12} />
-        </a>
+        </Link>
       }
       skeletonType="card"
       maxHeight="400px"
@@ -59,7 +60,7 @@ export function SectorPerformance({ loading = false }: SectorPerformanceProps) {
           return (
             <div
               key={sector.sector}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent/50 transition-colors"
             >
               {/* Sector name */}
               <div className="w-24 flex-shrink-0">
@@ -70,11 +71,11 @@ export function SectorPerformance({ loading = false }: SectorPerformanceProps) {
               <div className="flex-1 min-w-0">
                 <div className="h-2 rounded-full bg-border overflow-hidden flex">
                   <div
-                    className="h-full bg-green-500/70 transition-all duration-500"
+                    className="h-full bg-green-500/70 transition-[width] duration-500"
                     style={{ width: `${advancePercent}%` }}
                   />
                   <div
-                    className="h-full bg-red-500/70 transition-all duration-500"
+                    className="h-full bg-red-500/70 transition-[width] duration-500"
                     style={{ width: `${100 - advancePercent}%` }}
                   />
                 </div>

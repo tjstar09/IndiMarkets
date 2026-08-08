@@ -27,7 +27,7 @@ export function MainLayout() {
 
       {/* Main content area */}
       <div
-        className={`flex-1 flex flex-col transition-all duration-200 ${
+        className={`flex-1 flex flex-col transition-[margin-left] duration-200 ${
           sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
         }`}
       >

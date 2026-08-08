@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import { IndianRupee } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { formatINR } from '@/utils/formatters';
@@ -9,6 +9,7 @@ interface Investment {
 }
 
 export function ReturnsCalculator() {
+  const formId = useId();
   const [investments, setInvestments] = useState<Investment[]>([
     { amount: 100000, date: '2022-01-15' },
     { amount: 50000, date: '2022-06-20' },
@@ -71,20 +72,26 @@ export function ReturnsCalculator() {
               type="date"
               value={inv.date}
               onChange={(e) => updateInvestment(i, 'date', e.target.value)}
+              aria-label={`Investment ${i + 1} date`}
+              name={`investment-date-${i}`}
               className="flex-1 px-2 py-1.5 text-xs rounded border border-border bg-background text-foreground"
             />
             <div className="relative flex-1">
-              <IndianRupee className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
+              <IndianRupee className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" aria-hidden="true" />
               <input
                 type="number"
                 value={inv.amount}
                 onChange={(e) => updateInvestment(i, 'amount', Number(e.target.value))}
+                aria-label={`Investment ${i + 1} amount`}
+                name={`investment-amount-${i}`}
+                inputMode="numeric"
                 className="w-full pl-6 pr-2 py-1.5 text-xs rounded border border-border bg-background text-foreground"
               />
             </div>
             {investments.length > 1 && (
               <button
                 onClick={() => removeInvestment(i)}
+                aria-label={`Remove investment ${i + 1}`}
                 className="text-xs text-red-500 hover:text-red-400 transition-colors"
               >
                 ✕
@@ -96,11 +103,14 @@ export function ReturnsCalculator() {
 
       {/* Current Value */}
       <div>
-        <label className="text-xs text-muted-foreground mb-1 block">Current Value</label>
+        <label htmlFor={`${formId}-current-value`} className="text-xs text-muted-foreground mb-1 block">Current Value</label>
         <div className="relative">
-          <IndianRupee className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <IndianRupee className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           <input
+            id={`${formId}-current-value`}
             type="number"
+            name="currentValue"
+            inputMode="numeric"
             value={currentValue}
             onChange={(e) => setCurrentValue(Number(e.target.value))}
             className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground"

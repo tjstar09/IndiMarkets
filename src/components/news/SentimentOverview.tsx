@@ -33,9 +33,9 @@ export function SentimentOverview({ bullish, bearish, neutral, className }: Sent
         </div>
       </div>
       <div className="h-2 rounded-full bg-muted overflow-hidden flex">
-        <div className="bg-green-500 transition-all" style={{ width: `${bullishPct}%` }} />
-        <div className="bg-red-500 transition-all" style={{ width: `${bearishPct}%` }} />
-        <div className="bg-muted-foreground/30 transition-all" style={{ width: `${neutralPct}%` }} />
+        <div className="bg-green-500 transition-[width]" style={{ width: `${bullishPct}%` }} />
+        <div className="bg-red-500 transition-[width]" style={{ width: `${bearishPct}%` }} />
+        <div className="bg-muted-foreground/30 transition-[width]" style={{ width: `${neutralPct}%` }} />
       </div>
       <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">

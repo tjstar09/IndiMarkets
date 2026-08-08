@@ -134,7 +134,7 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
-    transition: all 200ms;
+    transition: box-shadow 200ms ease, transform 200ms ease;
   }
 
   .card-hover:hover {
@@ -151,7 +151,7 @@
     padding: 8px 16px;
     border-radius: var(--radius-btn);
     font-weight: 500;
-    transition: all 150ms;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
     cursor: pointer;
   }
 
@@ -233,7 +233,7 @@
     background-color: var(--color-bg);
     border: 1px solid var(--color-border);
     color: var(--color-text);
-    transition: all 150ms;
+    transition: border-color 150ms ease, outline-color 150ms ease;
   }
 
   .input::placeholder {
@@ -414,7 +414,7 @@
     box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
     opacity: 0;
     visibility: hidden;
-    transition: all 150ms;
+    transition: opacity 150ms ease, visibility 150ms ease;
   }
 
   .tooltip-visible {
@@ -436,7 +436,7 @@
     font-size: 0.875rem;
     font-weight: 500;
     border-radius: 6px;
-    transition: all 150ms;
+    transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
     color: var(--color-text-muted);
   }
 
@@ -472,7 +472,7 @@
     font-size: 0.875rem;
     color: var(--color-text);
     cursor: pointer;
-    transition: background-color 150ms;
+    transition: background-color 150ms ease;
   }
 
   .dropdown-item:hover {
