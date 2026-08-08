@@ -8,7 +8,17 @@
 // ============================================
 
 export type ThemeMode = 'dark' | 'light' | 'system';
-export type ColorScheme = 'default' | 'green' | 'blue' | 'purple' | 'orange' | 'teal' | 'custom';
+export type ColorScheme =
+  | 'default'
+  | 'green'
+  | 'blue'
+  | 'purple'
+  | 'orange'
+  | 'teal'
+  | 'custom'
+  | 'minimal'
+  | 'ocean'
+  | 'galaxy';
 
 export interface ThemeColors {
   // Base colors
@@ -379,7 +389,168 @@ export const COLOR_SCHEMES: Record<ColorScheme, Partial<ThemeColors>> = {
     primaryDark: '#115E59',
   },
   custom: {},
+  // ---------------------------------------------------------------
+  // Theme-factory inspired presets. Unlike the accent schemes above,
+  // these override the whole color identity (backgrounds, surfaces,
+  // text, borders and charts) for a distinct, modern look.
+  // ---------------------------------------------------------------
+  minimal: {
+    // "Modern Minimalist" - clean, contemporary grayscale
+    background: '#FFFFFF',
+    surface: '#F8F9FA',
+    surfaceHover: '#EFF1F4',
+    surfaceActive: '#E2E6EB',
+    border: '#E3E6EB',
+    borderStrong: '#CED3DA',
+    textPrimary: '#1F2428',
+    textSecondary: '#4A5158',
+    textMuted: '#7A828B',
+    textInverse: '#FFFFFF',
+    textDisabled: '#A6ADB4',
+    primary: '#36454F',
+    primaryHover: '#2A363E',
+    primaryActive: '#1F292F',
+    primaryLight: 'rgba(54, 69, 79, 0.12)',
+    primaryDark: '#161D22',
+    success: '#22A06B',
+    successHover: '#1B8A5C',
+    successLight: 'rgba(34, 160, 107, 0.12)',
+    danger: '#D03E2F',
+    dangerHover: '#B83528',
+    dangerLight: 'rgba(208, 62, 47, 0.12)',
+    chartUp: '#22A06B',
+    chartDown: '#D03E2F',
+    chartUnchanged: '#7A828B',
+    chartGrid: 'rgba(28, 36, 40, 0.08)',
+    chartCrosshair: 'rgba(28, 36, 40, 0.4)',
+    chartVolumeUp: 'rgba(34, 160, 107, 0.4)',
+    chartVolumeDown: 'rgba(208, 62, 47, 0.4)',
+    overlay: 'rgba(255, 255, 255, 0.9)',
+    modalBackdrop: 'rgba(28, 36, 40, 0.4)',
+    tooltip: '#1C2428',
+    tooltipText: '#FFFFFF',
+  },
+  ocean: {
+    // "Ocean Depths" - professional, calming deep navy + teal/seafoam
+    background: '#10202C',
+    surface: '#162838',
+    surfaceHover: '#1E3447',
+    surfaceActive: '#28455C',
+    border: '#2C4A63',
+    borderStrong: '#3D627F',
+    textPrimary: '#E8F1F6',
+    textSecondary: '#B9CBD8',
+    textMuted: '#8AA3B4',
+    textInverse: '#0B1720',
+    textDisabled: '#5F7A8C',
+    primary: '#2D8B8B',
+    primaryHover: '#26797A',
+    primaryActive: '#1F6668',
+    primaryLight: 'rgba(168, 218, 220, 0.15)',
+    primaryDark: '#163F44',
+    success: '#4AD06B',
+    successHover: '#3CB35A',
+    successLight: 'rgba(74, 208, 107, 0.14)',
+    danger: '#FF6B5B',
+    dangerHover: '#E5533F',
+    dangerLight: 'rgba(255, 107, 91, 0.14)',
+    chartUp: '#4AD06B',
+    chartDown: '#FF6B5B',
+    chartUnchanged: '#8AA3B4',
+    chartGrid: 'rgba(232, 241, 246, 0.1)',
+    chartCrosshair: 'rgba(232, 241, 246, 0.45)',
+    chartVolumeUp: 'rgba(74, 208, 107, 0.45)',
+    chartVolumeDown: 'rgba(255, 107, 91, 0.45)',
+    overlay: 'rgba(16, 32, 44, 0.9)',
+    modalBackdrop: 'rgba(5, 15, 22, 0.6)',
+    tooltip: '#1E3447',
+    tooltipText: '#E8F1F6',
+  },
+  galaxy: {
+    // "Midnight Galaxy" - dramatic, cosmic deep indigo + lavender
+    background: '#171232',
+    surface: '#211B44',
+    surfaceHover: '#2C2454',
+    surfaceActive: '#3A2F6E',
+    border: '#44398A',
+    borderStrong: '#5A4DAB',
+    textPrimary: '#EFEBFB',
+    textSecondary: '#C6BEE2',
+    textMuted: '#9C93BB',
+    textInverse: '#0C0820',
+    textDisabled: '#6E648C',
+    primary: '#8B5CF6',
+    primaryHover: '#7C3AED',
+    primaryActive: '#6D28D9',
+    primaryLight: 'rgba(164, 144, 194, 0.18)',
+    primaryDark: '#3B1E8F',
+    success: '#22C55E',
+    successHover: '#16A34A',
+    successLight: 'rgba(34, 197, 94, 0.14)',
+    danger: '#F472B6',
+    dangerHover: '#EC4899',
+    dangerLight: 'rgba(244, 114, 182, 0.16)',
+    chartUp: '#22C55E',
+    chartDown: '#F472B6',
+    chartUnchanged: '#9C93BB',
+    chartGrid: 'rgba(239, 235, 251, 0.1)',
+    chartCrosshair: 'rgba(239, 235, 251, 0.45)',
+    chartVolumeUp: 'rgba(34, 197, 94, 0.45)',
+    chartVolumeDown: 'rgba(244, 114, 182, 0.45)',
+    overlay: 'rgba(23, 26, 50, 0.92)',
+    modalBackdrop: 'rgba(5, 4, 15, 0.65)',
+    tooltip: '#2C2454',
+    tooltipText: '#EFEBFB',
+  },
 };
+
+export const SCHEME_TONE: Record<ColorScheme, 'dark' | 'light'> = {
+  default: 'dark',
+  green: 'dark',
+  blue: 'dark',
+  purple: 'dark',
+  orange: 'dark',
+  teal: 'dark',
+  custom: 'dark',
+  minimal: 'light',
+  ocean: 'dark',
+  galaxy: 'dark',
+};
+
+/** Metadata for the modern theme presets shown in Settings. */
+export interface ThemePresetInfo {
+  label: string;
+  description: string;
+  swatches: string[];
+}
+
+export const THEME_PRESETS: Partial<Record<ColorScheme, ThemePresetInfo>> = {
+  minimal: {
+    label: 'Modern Minimalist',
+    description: 'Clean, contemporary grayscale inspired by Modern Minimalist',
+    swatches: ['#FFFFFF', '#F8F9FA', '#36454F', '#1F2428'],
+  },
+  ocean: {
+    label: 'Ocean Depths',
+    description: 'Calming deep navy with teal accents inspired by Ocean Depths',
+    swatches: ['#10202C', '#2D8B8B', '#A8DADC', '#E8F1F6'],
+  },
+  galaxy: {
+    label: 'Midnight Galaxy',
+    description: 'Dramatic cosmic indigo inspired by Midnight Galaxy',
+    swatches: ['#171232', '#8B5CF6', '#A490C2', '#EFEBFB'],
+  },
+};
+
+export function getResolvedThemeMode(mode: ThemeMode, scheme: ColorScheme): 'dark' | 'light' {
+  if (scheme === 'minimal' || scheme === 'ocean' || scheme === 'galaxy') {
+    return SCHEME_TONE[scheme];
+  }
+  if (mode === 'system') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return mode;
+}
 
 // ============================================
 // THEME UTILITIES
@@ -404,6 +575,111 @@ export interface CSSVariableMap {
   [key: string]: string;
 }
 
+/**
+ * Aliases that wire the typed theme palette (CompleteTheme.colors) into the
+ * shadcn / Tailwind-v4 token names actually consumed by UI components
+ * (bg-background, text-foreground, bg-popover, border-input, ring-ring, ...)
+ * and by the legacy stylesheets (themes.css, chartOverrides.css).
+ */
+export function buildThemeColorAliases(colors: ThemeColors): CSSVariableMap {
+  const vars: CSSVariableMap = {};
+
+  // shadcn / Tailwind v4 tokens (generated utilities in index.css @theme)
+  vars['--background'] = colors.background;
+  vars['--foreground'] = colors.textPrimary;
+  vars['--popover'] = colors.surface;
+  vars['--popover-foreground'] = colors.textPrimary;
+  vars['--card'] = colors.surface;
+  vars['--card-foreground'] = colors.textPrimary;
+  vars['--muted'] = colors.surfaceHover;
+  vars['--muted-foreground'] = colors.textMuted;
+  vars['--secondary'] = colors.surfaceActive;
+  vars['--secondary-foreground'] = colors.textSecondary;
+  vars['--destructive'] = colors.danger;
+  vars['--destructive-foreground'] = colors.textInverse;
+  vars['--input'] = colors.borderStrong;
+  vars['--ring'] = colors.primary;
+  vars['--accent'] = colors.primary;
+  vars['--accent-foreground'] = colors.textInverse;
+
+  // shadcn-compatible --color-* tokens (bg-background, text-foreground, ...)
+  vars['--color-bg'] = colors.background;
+  vars['--color-background'] = colors.background;
+  vars['--color-foreground'] = colors.textPrimary;
+  vars['--color-card'] = colors.surface;
+  vars['--color-card-foreground'] = colors.textPrimary;
+  vars['--color-popover'] = colors.surface;
+  vars['--color-popover-foreground'] = colors.textPrimary;
+  vars['--color-primary'] = colors.primary;
+  vars['--color-primary-hover'] = colors.primaryHover;
+  vars['--color-primary-active'] = colors.primaryActive;
+  vars['--color-primary-light'] = colors.primaryLight;
+  vars['--color-primary-dark'] = colors.primaryDark;
+  vars['--color-primary-foreground'] = colors.textInverse;
+  vars['--color-muted'] = colors.surfaceHover;
+  vars['--color-muted-foreground'] = colors.textMuted;
+  vars['--color-secondary'] = colors.surfaceActive;
+  vars['--color-secondary-foreground'] = colors.textSecondary;
+  vars['--color-danger'] = colors.danger;
+  vars['--color-danger-hover'] = colors.dangerHover;
+  vars['--color-danger-light'] = colors.dangerLight;
+  vars['--color-destructive'] = colors.danger;
+  vars['--color-destructive-foreground'] = colors.textInverse;
+  vars['--color-input'] = colors.borderStrong;
+  vars['--color-ring'] = colors.primary;
+  vars['--color-accent'] = colors.primary;
+  vars['--color-accent-hover'] = colors.primaryHover;
+  vars['--color-accent-light'] = colors.primaryLight;
+  vars['--color-accent-foreground'] = colors.textInverse;
+
+  // Legacy themes.css / custom stylesheet tokens
+  vars['--color-bg'] = colors.background;
+  vars['--color-text'] = colors.textPrimary;
+  vars['--color-text-warning'] = colors.warning;
+  vars['--color-bg-primary'] = colors.background;
+  vars['--color-bg-secondary'] = colors.surface;
+  vars['--color-bg-tertiary'] = colors.surfaceHover;
+  vars['--color-bg-hover'] = colors.surfaceHover;
+  vars['--color-bg-active'] = colors.surfaceActive;
+  vars['--color-bg-overlay'] = colors.overlay;
+  vars['--color-bg-modal'] = colors.surface;
+  vars['--color-border-primary'] = colors.border;
+  vars['--color-border-secondary'] = colors.borderStrong;
+  vars['--color-border-focus'] = colors.primary;
+  vars['--color-text-link'] = colors.primary;
+  vars['--color-positive'] = colors.success;
+  vars['--color-negative'] = colors.danger;
+  vars['--color-warning'] = colors.warning;
+  vars['--color-warning-light'] = colors.warningLight;
+  vars['--color-error'] = colors.danger;
+  vars['--color-error-light'] = colors.dangerLight;
+  vars['--color-success'] = colors.success;
+  vars['--color-success-light'] = colors.successLight;
+  vars['--color-info'] = colors.info;
+  vars['--color-info-light'] = colors.infoLight;
+  vars['--color-market-up'] = colors.chartUp;
+  vars['--color-market-down'] = colors.chartDown;
+  vars['--color-market-unchanged'] = colors.chartUnchanged;
+  vars['--color-volume-up'] = colors.chartVolumeUp;
+  vars['--color-volume-down'] = colors.chartVolumeDown;
+  vars['--color-chart-grid'] = colors.chartGrid;
+  vars['--color-chart-crosshair'] = colors.chartCrosshair;
+  vars['--color-chart-crosshair-bg'] = colors.surface;
+  vars['--color-chart-crosshair-text'] = colors.textPrimary;
+  vars['--color-chart-text'] = colors.textSecondary;
+
+  // Lightweight-charts compatibility tokens
+  vars['--chart-bg'] = colors.background;
+  vars['--chart-grid'] = colors.chartGrid;
+  vars['--chart-crosshair'] = colors.chartCrosshair;
+  vars['--chart-crosshair-bg'] = colors.surface;
+  vars['--chart-crosshair-text'] = colors.textPrimary;
+  vars['--chart-watermark'] = colors.chartGrid;
+  vars['--chart-price-line'] = colors.primary;
+
+  return vars;
+}
+
 export function generateCSSVariables(theme: CompleteTheme): CSSVariableMap {
   const vars: CSSVariableMap = {};
   
@@ -412,6 +688,9 @@ export function generateCSSVariables(theme: CompleteTheme): CSSVariableMap {
     vars[`--color-${kebabCase(key)}`] = value;
   });
   
+  // Aliases (shadcn tokens + legacy stylesheets)
+  Object.assign(vars, buildThemeColorAliases(theme.colors));
+
   // Spacing
   Object.entries(theme.spacing).forEach(([key, value]) => {
     vars[`--spacing-${key}`] = value;

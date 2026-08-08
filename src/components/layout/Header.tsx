@@ -18,6 +18,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { useThemeStore } from '@/store/useThemeStore';
 import { SearchAutocomplete } from '@/components/common/SearchAutocomplete';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { ROUTE_PATHS } from '@/config/routes';
@@ -38,10 +39,12 @@ export function Header() {
     setSidebarCollapsed,
     setCommandPaletteOpen,
     setShortcutsHelpOpen,
-    theme,
-    setTheme,
-    resolvedTheme,
   } = useAppStore();
+
+  // Real theme from the theme store (single source of truth)
+  const themeMode = useThemeStore((s) => s.config.mode);
+  const resolvedMode = useThemeStore((s) => s.resolvedMode);
+  const toggleMode = useThemeStore((s) => s.toggleMode);
   
   const navigate = useNavigate();
 
@@ -86,6 +89,12 @@ export function Header() {
         setShortcutsHelpOpen(true);
       }
 
+      // Cmd/Ctrl + D to toggle theme
+      if ((event.metaKey || event.ctrlKey) && event.key === 'd') {
+        event.preventDefault();
+        toggleMode();
+      }
+
       // Escape to close dropdowns
       if (event.key === 'Escape') {
         setShowSearch(false);
@@ -96,7 +105,7 @@ export function Header() {
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [setCommandPaletteOpen, setShortcutsHelpOpen]);
+  }, [setCommandPaletteOpen, setShortcutsHelpOpen, toggleMode]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,10 +117,7 @@ export function Header() {
   };
 
   const toggleTheme = () => {
-    const modes: ('dark' | 'light' | 'system')[] = ['dark', 'light', 'system'];
-    const currentIndex = modes.indexOf(theme);
-    const nextMode = modes[(currentIndex + 1) % modes.length];
-    setTheme(nextMode);
+    toggleMode();
   };
 
   return (
@@ -189,10 +195,12 @@ export function Header() {
           <button
             onClick={toggleTheme}
             className="p-2 rounded-md hover:bg-accent transition-colors"
-            aria-label={`Current theme: ${theme}. Click to cycle.`}
-            title={`Theme: ${theme} (⌘D)`}
+            aria-label={`Current theme: ${themeMode}. Click to cycle.`}
+            title={`Theme: ${themeMode} (⌘D)`}
           >
-            {resolvedTheme === 'dark' ? <Moon size={20} /> : <Sun size={20} />}
+            <span key={resolvedMode} className="theme-icon-swap">
+              {resolvedMode === 'dark' ? <Moon size={20} /> : <Sun size={20} />}
+            </span>
           </button>
 
           {/* Sidebar collapse toggle (desktop only) */}

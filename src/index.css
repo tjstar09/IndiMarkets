@@ -13,6 +13,24 @@
   --color-warning: #FFC107;
   --color-accent: #007AFF;
 
+  /* shadcn-style semantic tokens (overridden at runtime by the theme store) */
+  --color-background: #FFFFFF;
+  --color-foreground: #1A1A2E;
+  --color-card-foreground: #1A1A2E;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #1A1A2E;
+  --color-primary: #007AFF;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #E9ECEF;
+  --color-secondary-foreground: #1A1A2E;
+  --color-muted: #E9ECEF;
+  --color-muted-foreground: #6B7280;
+  --color-destructive: #FF3D00;
+  --color-destructive-foreground: #FFFFFF;
+  --color-input: #E3E6EB;
+  --color-ring: #007AFF;
+  --color-accent-foreground: #FFFFFF;
+
   --color-dark-bg: #0B0E11;
   --color-dark-card: #15191E;
   --color-dark-border: #2A2E36;

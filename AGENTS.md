@@ -10,15 +10,20 @@ IndiMarkets frontend: React 19 + TypeScript 6 + Vite 8 + Tailwind CSS 4. Indian 
 npm run dev          # Vite dev server on port 5173
 npm run dev:all      # Frontend + backend concurrently
 npm run server       # Backend only (port 3001)
-npm run build        # TypeScript + Vite build (KNOWN BROKEN - see below)
+npm run build        # TypeScript + Vite build
 npm run lint         # OxLint (primary linter)
 ```
 
 **No test scripts configured.** Vitest and Playwright are in devDeps but unused.
 
-## Build Issue (Pre-existing)
+## Theme System
 
-`npm run build` fails with `Invalid empty selector` from LightningCSS in `src/styles/animations.css`. Dev server works fine. See PROGRESS.md for details.
+Single source of truth is `useThemeStore` (mode + color scheme + `applyTheme()`).
+- `applyTheme()` writes all `--color-*` Tokens plus shadcn/tailwind aliases (`--color-background`, `--color-foreground`, `--color-popover`, ...) to `<html>` inline styles.
+- Header moon/sun toggle, ⌘D shortcut, and CommandPalette action all call the theme store — never `useAppStore.setTheme` directly.
+- 10 color schemes in `COLOR_SCHEMES`; 3 full presets (minimal, ocean, galaxy) set their own tone via `SCHEME_TONE`.
+- Theme changes animate via `html.theme-transitioning` + `theme-icon-swap` (respects reduced motion).
+- System preference changes are subscribed in `ThemeProvider` while `config.mode === 'system'`.
 
 ## Architecture
 
@@ -34,8 +39,8 @@ npm run lint         # OxLint (primary linter)
 
 - **Linting**: OxLint is primary (`.oxlintrc.json`). ESLint also present but not in scripts.
 - **Formatting**: Prettier installed, no config file found.
-- **Theme**: Dark/light via CSS class (`darkMode: 'class'` in tailwind.config.js)
-- **CSS variables**: Extensive custom property system in `src/styles/themes.css`
+- **Theme**: Dark/light via `useThemeStore` + `data-theme` attribute + runtime CSS variables (see Theme System above)
+- **CSS variables**: Extensive custom property system in `src/styles/themes.css` + shadcn tokens in `src/index.css`
 - **No auth**: User is always "Guest"
 - **No tests**: No test files exist yet
 
