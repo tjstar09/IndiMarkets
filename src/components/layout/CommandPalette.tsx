@@ -8,6 +8,7 @@ import React from 'react';
 import { Search, Zap, BookOpen, Plus, HelpCircle, ChevronRight, TrendingUp } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAppStore } from '@/store/useAppStore';
+import { useThemeStore } from '@/store/useThemeStore';
 import { NAV_ITEMS, ROUTE_PATHS } from '@/config/routes';
 import { useWatchlistStore } from '@/store/useWatchlistStore';
 import { useNavigate } from 'react-router-dom';
@@ -118,11 +119,7 @@ export function CommandPalette() {
         icon: React.createElement(Zap, { size: 16 }),
         shortcut: '⌘D',
         action: () => {
-          const { theme, setTheme } = useAppStore.getState();
-          const modes: ('dark' | 'light' | 'system')[] = ['dark', 'light', 'system'];
-          const currentIndex = modes.indexOf(theme);
-          const nextMode = modes[(currentIndex + 1) % modes.length];
-          setTheme(nextMode);
+          useThemeStore.getState().toggleMode();
           setCommandPaletteOpen(false);
         },
         keywords: ['theme', 'dark', 'light', 'toggle', 'mode'],

@@ -12,7 +12,10 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] Project setup: React 19 + TypeScript + Vite 8 + Tailwind CSS 4
 - [x] Path aliases (@components, @hooks, @store, etc.)
 - [x] API proxy (/api → localhost:3001, /ws → ws://localhost:3001)
-- [x] Dark/Light theme system with CSS variables (7 color schemes)
+- [x] Dark/Light theme system with CSS variables (10 color schemes: default + 6 accents + 3
+      theme-factory-inspired presets: Modern Minimalist, Ocean Depths, Midnight Galaxy)
+- [x] Header + CommandPalette theme toggle wired to the single theme store (⌘D shortcut)
+- [x] Smooth animated theme transitions (theme-transitioning + icon swap, reduced-motion safe)
 - [x] Router setup with lazy-loaded pages
 - [x] Zustand stores (9 stores, all with persistence)
 - [x] Comprehensive type system (11 type files, 5000+ lines)
@@ -92,13 +95,20 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] Removed mobile `autoFocus`; added `aria-labels` on icon-only buttons
 - [x] `prefers-reduced-motion` + focus-visible rings maintained
 
+### Theme Revamp & Modern Presets (feat/theme-revamp-modern-themes)
+- [x] Header moon/sun toggle now drives `useThemeStore` (was writing to unused `useAppStore` state - did nothing)
+- [x] CommandPalette "Toggle Theme" action + ⌘D shortcut route through the theme store with animated icon swap
+- [x] 3 full-palette theme-factory-inspired presets added to `COLOR_SCHEMES`:
+      Modern Minimalist (light grayscale), Ocean Depths (navy/teal), Midnight Galaxy (indigo/lavender)
+- [x] `SCHEME_TONE` lets presets force their own resolved dark/light tone; Settings swatch picker + labels
+- [x] Fixed missing shadcn/Tailwind v4 color tokens (`bg-background`, `text-foreground`, `bg-popover`, `ring-ring`, ...) so element/surface utilities actually resolve
+- [x] Unified CSS var generation: legacy `themes.css` names + shadcn aliases + chart tokens emitted from one generator
+- [x] Smooth animated theme transitions via `html.theme-transitioning` + `theme-icon-swap` (reduced-motion aware)
+- [x] `ThemeProvider` subscribes to system theme change while mode === 'system'
+
 ---
 
 ## Known Issues
-
-### Build Issue (Pre-existing, unfixed)
-- [ ] `npm run build` fails with `Invalid empty selector` from LightningCSS minification
-  in `src/styles/animations.css`. Dev server works fine.
 
 ### BSE (.BO) Limitations
 - [ ] BSE symbols work via direct URL (`/stock/INFY.BO`) but are not discoverable through search
@@ -115,6 +125,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 
 | Commit | Branch | Description |
 |--------|--------|-------------|
+| `2e0765e` | feat/theme-revamp-modern-themes | feat(theme): 3 theme-factory presets + fix header/toggle, smooth transitions |
 | `16c2f28` | feat/web-ui-guidelines | fix(accessibility): Web Interface Guidelines compliance |
 | `614b261` | feat/news-sources | feat: stock autocomplete across the app |
 | `2ec74ab` | feat/news-sources | feat: multi-source RSS news aggregation |

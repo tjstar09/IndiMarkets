@@ -16,7 +16,9 @@ import {
   DEFAULT_BREAKPOINTS, 
   DEFAULT_Z_INDEX, 
   DEFAULT_TRANSITIONS,
-  COLOR_SCHEMES 
+  COLOR_SCHEMES,
+  getResolvedThemeMode,
+  generateCSSVariables as buildCSSVariables,
 } from '../types/theme';
 
 interface ThemeState {
@@ -58,7 +60,7 @@ const defaultConfig: ThemeConfig = {
 };
 
 function buildTheme(config: ThemeConfig): CompleteTheme {
-  const isDark = config.mode === 'dark' || (config.mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark = getResolvedThemeMode(config.mode, config.colorScheme) === 'dark';
   const baseColors = isDark ? DEFAULT_DARK_COLORS : DEFAULT_LIGHT_COLORS;
   const schemeColors = COLOR_SCHEMES[config.colorScheme] || {};
   const customColors = config.customColors || {};
@@ -88,11 +90,8 @@ function buildTheme(config: ThemeConfig): CompleteTheme {
   };
 }
 
-function getResolvedMode(mode: ThemeMode): 'dark' | 'light' {
-  if (mode === 'system') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  return mode;
+function getResolvedMode(mode: ThemeMode, colorScheme: ColorScheme): 'dark' | 'light' {
+  return getResolvedThemeMode(mode, colorScheme);
 }
 
 export const useThemeStore = create<ThemeState>()(
@@ -100,14 +99,14 @@ export const useThemeStore = create<ThemeState>()(
     (set, get) => ({
       config: defaultConfig,
       theme: buildTheme(defaultConfig),
-      resolvedMode: getResolvedMode(defaultConfig.mode),
+      resolvedMode: getResolvedMode(defaultConfig.mode, defaultConfig.colorScheme),
       
       setConfig: (config) => set((state) => {
         const newConfig = { ...state.config, ...config };
         return {
           config: newConfig,
           theme: buildTheme(newConfig),
-          resolvedMode: getResolvedMode(newConfig.mode),
+          resolvedMode: getResolvedMode(newConfig.mode, newConfig.colorScheme),
         };
       }),
       
@@ -116,7 +115,7 @@ export const useThemeStore = create<ThemeState>()(
         return {
           config: newConfig,
           theme: buildTheme(newConfig),
-          resolvedMode: getResolvedMode(mode),
+          resolvedMode: getResolvedMode(mode, newConfig.colorScheme),
         };
       }),
       
@@ -125,6 +124,7 @@ export const useThemeStore = create<ThemeState>()(
         return {
           config: newConfig,
           theme: buildTheme(newConfig),
+          resolvedMode: getResolvedMode(newConfig.mode, colorScheme),
         };
       }),
       
@@ -184,35 +184,49 @@ export const useThemeStore = create<ThemeState>()(
         return {
           config: newConfig,
           theme: buildTheme(newConfig),
-          resolvedMode: getResolvedMode(nextMode),
+          resolvedMode: getResolvedMode(nextMode, newConfig.colorScheme),
         };
       }),
       
       applyTheme: () => {
-        const { theme } = get();
+        const { config } = get();
+        const theme = buildTheme(config);
+        const resolvedMode = getResolvedMode(config.mode, config.colorScheme);
+        if (get().theme !== theme || get().resolvedMode !== resolvedMode) {
+          set({ theme, resolvedMode });
+        }
         const root = document.documentElement;
-        const vars = generateCSSVariables(theme);
+        const vars = buildCSSVariables(theme);
+
+        // Enable a smooth animated theme transition unless reduced motion
+        const reduced = config.reducedMotion ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced) {
+          root.classList.add('theme-transitioning');
+          window.setTimeout(() => root.classList.remove('theme-transitioning'), 420);
+        }
         
         Object.entries(vars).forEach(([key, value]) => {
           root.style.setProperty(key, value);
         });
         
-        root.setAttribute('data-theme', get().resolvedMode);
-        root.setAttribute('data-color-scheme', get().config.colorScheme);
+        root.setAttribute('data-theme', resolvedMode);
+        root.setAttribute('data-color-scheme', config.colorScheme);
+        root.style.colorScheme = resolvedMode;
         
-        if (get().config.compactMode) {
+        if (config.compactMode) {
           root.classList.add('compact-mode');
         } else {
           root.classList.remove('compact-mode');
         }
         
-        if (get().config.reducedMotion) {
+        if (config.reducedMotion) {
           root.classList.add('reduced-motion');
         } else {
           root.classList.remove('reduced-motion');
         }
         
-        if (get().config.highContrast) {
+        if (config.highContrast) {
           root.classList.add('high-contrast');
         } else {
           root.classList.remove('high-contrast');
@@ -222,7 +236,7 @@ export const useThemeStore = create<ThemeState>()(
       reset: () => set({
         config: defaultConfig,
         theme: buildTheme(defaultConfig),
-        resolvedMode: getResolvedMode(defaultConfig.mode),
+        resolvedMode: getResolvedMode(defaultConfig.mode, defaultConfig.colorScheme),
       }),
     }),
     {
@@ -239,54 +253,5 @@ export const useThemeStore = create<ThemeState>()(
     }
   )
 );
-
-function generateCSSVariables(theme: CompleteTheme): Record<string, string> {
-  const vars: Record<string, string> = {};
-  
-  Object.entries(theme.colors).forEach(([key, value]) => {
-    vars[`--color-${kebabCase(key)}`] = value;
-  });
-  
-  Object.entries(theme.spacing).forEach(([key, value]) => {
-    vars[`--spacing-${key}`] = value;
-  });
-  
-  Object.entries(theme.borderRadius).forEach(([key, value]) => {
-    vars[`--radius-${key}`] = value;
-  });
-  
-  Object.entries(theme.shadows).forEach(([key, value]) => {
-    vars[`--shadow-${key}`] = value;
-  });
-  
-  vars['--font-family-sans'] = theme.typography.fontFamily.sans;
-  vars['--font-family-mono'] = theme.typography.fontFamily.mono;
-  vars['--font-family-display'] = theme.typography.fontFamily.display;
-  
-  Object.entries(theme.typography.fontSize).forEach(([key, value]) => {
-    vars[`--font-size-${key}`] = value;
-  });
-  
-  Object.entries(theme.breakpoints).forEach(([key, value]) => {
-    vars[`--breakpoint-${key}`] = value;
-  });
-  
-  Object.entries(theme.zIndex).forEach(([key, value]) => {
-    vars[`--z-${key}`] = String(value);
-  });
-  
-  Object.entries(theme.transitions).forEach(([key, value]) => {
-    vars[`--transition-${key}`] = value;
-  });
-  
-  return vars;
-}
-
-function kebabCase(str: string): string {
-  return str
-    .replace(/([a-z])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
-    .toLowerCase();
-}
 
 export default useThemeStore;

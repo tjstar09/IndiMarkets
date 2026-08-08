@@ -3,8 +3,21 @@ import { Settings, Palette, Monitor, Bell, RotateCcw } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useThemeStore } from '@/store/useThemeStore';
 import { useAppStore } from '@/store/useAppStore';
-import { COLOR_SCHEMES } from '@/types/theme';
+import { COLOR_SCHEMES, THEME_PRESETS } from '@/types/theme';
 import type { ColorScheme, ThemeMode } from '@/types/theme';
+
+const SCHEME_LABELS: Record<ColorScheme, string> = {
+  default: 'Default',
+  green: 'Green',
+  blue: 'Blue',
+  purple: 'Purple',
+  orange: 'Orange',
+  teal: 'Teal',
+  custom: 'Custom',
+  minimal: THEME_PRESETS.minimal?.label ?? 'Minimal',
+  ocean: THEME_PRESETS.ocean?.label ?? 'Ocean',
+  galaxy: THEME_PRESETS.galaxy?.label ?? 'Galaxy',
+};
 
 export function SettingsPage() {
   const { config: themeConfig, setMode, setColorScheme, setCompactMode, setReducedMotion, setHighContrast, setFontSize, reset: resetTheme } = useThemeStore();
@@ -81,27 +94,44 @@ export function SettingsPage() {
         <fieldset>
           <legend className="text-xs text-muted-foreground mb-2 block">Color Scheme</legend>
           <div className="grid grid-cols-4 gap-2">
-            {(Object.keys(COLOR_SCHEMES) as ColorScheme[]).map((scheme) => (
-              <label
-                key={scheme}
-                className={cn(
-                  'cursor-pointer',
-                  themeConfig.colorScheme === scheme
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
-                )}
-              >
-                <input
-                  type="radio"
-                  name="color-scheme"
-                  value={scheme}
-                  checked={themeConfig.colorScheme === scheme}
-                  onChange={() => setColorScheme(scheme)}
-                  className="peer sr-only"
-                />
-                <span className="flex justify-center px-3 py-2 text-xs rounded-lg border transition-colors capitalize peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring">{scheme}</span>
-              </label>
-            ))}
+            {(Object.keys(COLOR_SCHEMES) as ColorScheme[]).map((scheme) => {
+              const preset = THEME_PRESETS[scheme];
+              return (
+                <label
+                  key={scheme}
+                  className={cn(
+                    'cursor-pointer',
+                    themeConfig.colorScheme === scheme
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="color-scheme"
+                    value={scheme}
+                    checked={themeConfig.colorScheme === scheme}
+                    onChange={() => setColorScheme(scheme)}
+                    className="peer sr-only"
+                  />
+                  <span className="flex flex-col items-center gap-1.5 px-3 py-2 text-[11px] rounded-lg border border-border transition-colors peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                    {preset ? (
+                      <span className="flex gap-1">
+                        {preset.swatches.map((swatch) => (
+                          <span
+                            key={swatch}
+                            className="size-3 rounded-full border border-border"
+                            style={{ backgroundColor: swatch }}
+                            aria-hidden="true"
+                          />
+                        ))}
+                      </span>
+                    ) : null}
+                    {SCHEME_LABELS[scheme]}
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
 

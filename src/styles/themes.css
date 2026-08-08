@@ -300,6 +300,41 @@
 }
 
 /* ============================================
+ * THEME TRANSITION (smooth animated theme switch)
+ * Toggled on <html> by useThemeStore.applyTheme().
+ * ============================================ */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transitioning[data-theme],
+  html.theme-transitioning[data-theme] *,
+  html.theme-transitioning[data-theme] *::before,
+  html.theme-transitioning[data-theme] *::after {
+    transition-property: background-color, color, border-color, fill, stroke, box-shadow !important;
+    transition-duration: 350ms !important;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+}
+
+.theme-icon-swap {
+  display: inline-flex;
+  animation: themeIconSwap 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes themeIconSwap {
+  0% {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(10deg) scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* ============================================
  * REDUCED MOTION
  * ============================================ */
 .reduced-motion {
