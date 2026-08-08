@@ -205,8 +205,9 @@ export function CreateWatchlistDialog({ open, onClose }: CreateWatchlistDialogPr
               <button
                 key={color}
                 onClick={() => setSelectedColor(color)}
+                role="radio"
+                aria-checked={selectedColor === color}
                 aria-label={`Select color ${color}`}
-                aria-pressed={selectedColor === color}
                 className={cn(
                   'h-8 w-8 rounded-full transition-transform',
                   selectedColor === color && 'ring-2 ring-offset-2 ring-foreground scale-110'

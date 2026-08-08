@@ -30,6 +30,13 @@ export function NewsCard({ article, variant = 'default', onClick, className }: N
       className="absolute inset-0 z-10 rounded-xl"
       aria-label={`Read article: ${article.title}`}
     />
+  ) : onClick ? (
+    <button
+      type="button"
+      onClick={() => onClick(article)}
+      className="absolute inset-0 z-10 rounded-xl"
+      aria-label={article.title}
+    />
   ) : null;
 
   if (variant === 'compact') {
