@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import YahooFinance from 'yahoo-finance2';
@@ -734,6 +735,174 @@ app.post('/api/screener', async (req, res) => {
   } catch (err) {
     console.error('[API] screener error:', err.message);
     res.status(500).json({ results: [], totalCount: 0, timestamp: Date.now(), error: err.message });
+  }
+});
+
+// ============================================
+// HEATMAP & IPO ENDPOINTS
+// ============================================
+
+app.get('/api/heatmap', async (_req, res) => {
+  try {
+    const cacheKey = 'heatmap:live';
+    const cached = getCached(cacheKey, 300_000); // 5 min cache
+    if (cached) return res.json(cached);
+
+    const data = await fetchScreenerData();
+    const sectorMap = new Map();
+
+    for (const stock of data) {
+      const sectorName = stock.sector && stock.sector !== 'Unknown' ? stock.sector : 'Other';
+      if (!sectorMap.has(sectorName)) {
+        sectorMap.set(sectorName, {
+          name: sectorName,
+          sector: sectorName,
+          stocks: [],
+          changePercentSum: 0,
+          marketCapSum: 0,
+          advanceCount: 0,
+          declineCount: 0,
+          unchangedCount: 0,
+        });
+      }
+      const sec = sectorMap.get(sectorName);
+      sec.stocks.push(stock);
+      sec.changePercentSum += stock.changePercent || 0;
+      sec.marketCapSum += stock.marketCap || 0;
+      if ((stock.changePercent || 0) > 0) sec.advanceCount++;
+      else if ((stock.changePercent || 0) < 0) sec.declineCount++;
+      else sec.unchangedCount++;
+    }
+
+    const sectors = Array.from(sectorMap.values()).map((sec) => {
+      const avgChange = sec.stocks.length > 0 ? sec.changePercentSum / sec.stocks.length : 0;
+      const sortedStocks = [...sec.stocks].sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0));
+      const topGainer = sortedStocks.reduce((prev, curr) => (curr.changePercent > (prev?.changePercent || -999) ? curr : prev), null);
+      const topLoser = sortedStocks.reduce((prev, curr) => (curr.changePercent < (prev?.changePercent || 999) ? curr : prev), null);
+
+      return {
+        name: sec.name,
+        sector: sec.sector,
+        changePercent: Number(avgChange.toFixed(2)),
+        changePct: Number(avgChange.toFixed(2)),
+        marketCap: sec.marketCapSum,
+        stocksCount: sec.stocks.length,
+        advanceCount: sec.advanceCount,
+        declineCount: sec.declineCount,
+        unchangedCount: sec.unchangedCount,
+        topGainer: topGainer ? { symbol: topGainer.symbol, changePct: topGainer.changePercent } : undefined,
+        topLoser: topLoser ? { symbol: topLoser.symbol, changePct: topLoser.changePercent } : undefined,
+        stocks: sortedStocks,
+      };
+    });
+
+    sectors.sort((a, b) => b.changePercent - a.changePercent);
+    setCache(cacheKey, sectors);
+    res.json(sectors);
+  } catch (err) {
+    console.error('[API] heatmap error:', err.message);
+    res.status(200).json([]);
+  }
+});
+
+app.get('/api/ipo', async (req, res) => {
+  try {
+    const exchangeFilter = (req.query.exchange || 'NSE').toUpperCase();
+    const cacheKey = `ipo:calendar:${exchangeFilter}`;
+    const cached = getCached(cacheKey, 600_000);
+    if (cached) return res.json(cached);
+
+    const finnhubKey = process.env.IPO_API_KEY;
+    if (!finnhubKey) {
+      console.warn('[API] IPO_API_KEY not set in .env — returning empty IPO list');
+      return res.json([]);
+    }
+
+    const today = new Date();
+    const threeMonthsAgo = new Date(today.getTime() - 90 * 86400000);
+    const sixMonthsAhead = new Date(today.getTime() + 180 * 86400000);
+
+    const formatDate = (d) => d.toISOString().split('T')[0];
+
+    const url = `https://finnhub.io/api/v1/calendar/ipo?from=${formatDate(threeMonthsAgo)}&to=${formatDate(sixMonthsAhead)}&token=${finnhubKey}`;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+
+    const response = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (!response.ok) {
+      console.error(`[API] Finnhub IPO error: HTTP ${response.status}`);
+      return res.json([]);
+    }
+
+    const data = await response.json();
+    const finnhubIpos = data.ipoCalendar || [];
+
+    const now = Date.now();
+    const ipos = finnhubIpos.map((item, i) => {
+      const ipoDate = item.date ? new Date(item.date).getTime() : now;
+      let status = 'upcoming';
+      if (item.status === 'priced') status = 'listed';
+      else if (item.status === 'withdrawn') status = 'cancelled';
+      else if (item.status === 'filed') status = 'upcoming';
+      else if (ipoDate <= now) status = 'listed';
+      else status = 'upcoming';
+
+      let priceLow = 0;
+      let priceHigh = 0;
+      if (item.price) {
+        const priceStr = String(item.price);
+        const parts = priceStr.split('-').map((s) => parseFloat(s.replace(/[^0-9.]/g, '')));
+        if (parts.length >= 2) {
+          priceLow = parts[0] || 0;
+          priceHigh = parts[1] || 0;
+        } else {
+          priceLow = parts[0] || 0;
+          priceHigh = parts[0] || 0;
+        }
+      }
+
+      const issueSize = item.totalSharesValue ? Math.round(item.totalSharesValue / 1e7) : 0;
+
+      const exchange = String(item.exchange || '').includes('NSE') ? 'NSE'
+        : String(item.exchange || '').includes('BSE') ? 'BSE'
+        : 'NSE';
+
+      return {
+        id: `finnhub-${i}-${item.symbol || i}`,
+        name: item.name || 'Unknown',
+        symbol: item.symbol || '',
+        exchange,
+        priceBandLow: priceLow,
+        priceBandHigh: priceHigh,
+        lotSize: 0,
+        issueSize,
+        issueSizeUnit: 'Cr',
+        openDate: ipoDate,
+        closeDate: ipoDate,
+        allotmentDate: ipoDate,
+        listingDate: ipoDate,
+        status,
+        gmp: 0,
+        subscription: 0,
+        sector: 'Other',
+        companyDescription: `${item.name || ''} — ${item.exchange || 'N/A'}`,
+        minInvestment: priceHigh > 0 ? Math.round(priceHigh * 100) : 0,
+        maxInvestment: priceHigh > 0 ? Math.round(priceHigh * 100) : 0,
+      };
+    });
+
+    const filtered = exchangeFilter === 'ALL'
+      ? ipos
+      : ipos.filter((ipo) => ipo.exchange === exchangeFilter);
+
+    if (filtered.length > 0) setCache(cacheKey, filtered);
+    res.json(filtered);
+  } catch (err) {
+    console.error('[API] ipo error:', err.message);
+    res.status(200).json([]);
   }
 });
 
