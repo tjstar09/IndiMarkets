@@ -6,10 +6,10 @@ import { SCREENER_COLUMNS } from '@/types/screener';
 import type { ScreenerResult } from '@/types/stock';
 
 function CellValue({ value, column, row }: { value: unknown; column: typeof SCREENER_COLUMNS[0]; row: ScreenerResult }) {
+  if (value === null || value === undefined) return <span className="text-muted-foreground">-</span>;
   if (column.format) {
     return <span>{column.format(value, row)}</span>;
   }
-  if (value === null || value === undefined) return <span className="text-muted-foreground">-</span>;
   return <span>{String(value)}</span>;
 }
 
