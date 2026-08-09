@@ -11,6 +11,8 @@ import {
   getFundamentals,
   searchStocks,
   getIndices,
+  getHeatmap,
+  getIpoCalendar,
 } from './stockService';
 import { getGeneralNews } from './newsService';
 import { runScreener } from './screenerService';
@@ -97,6 +99,26 @@ export function useScreenerQuery(filters: ScreenerFilter, enabled = true) {
     queryFn: () => runScreener(filters),
     enabled,
     staleTime: 600_000, // 10 min
+    retry: false,
+  });
+}
+
+export function useHeatmap(enabled = true) {
+  return useQuery({
+    queryKey: ['heatmap'],
+    queryFn: getHeatmap,
+    enabled,
+    staleTime: 300_000,
+    retry: false,
+  });
+}
+
+export function useIpoCalendar(enabled = true) {
+  return useQuery({
+    queryKey: ['ipoCalendar'],
+    queryFn: getIpoCalendar,
+    enabled,
+    staleTime: 600_000,
     retry: false,
   });
 }

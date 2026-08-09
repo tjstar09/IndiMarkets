@@ -120,3 +120,60 @@ export async function getIndices(): Promise<IndexData[]> {
   const { data } = await api.get('/indices');
   return data;
 }
+
+export interface HeatmapStock {
+  symbol: string;
+  name: string;
+  sector: string;
+  marketCap: number;
+  changePercent: number;
+  ltp: number;
+}
+
+export interface SectorHeatmap {
+  name: string;
+  sector: string;
+  changePercent: number;
+  changePct: number;
+  marketCap: number;
+  stocksCount: number;
+  advanceCount: number;
+  declineCount: number;
+  unchangedCount: number;
+  topGainer?: { symbol: string; changePct: number };
+  topLoser?: { symbol: string; changePct: number };
+  stocks: HeatmapStock[];
+}
+
+export interface IPOItem {
+  id: string;
+  name: string;
+  symbol: string;
+  exchange: 'NSE' | 'BSE';
+  priceBandLow: number;
+  priceBandHigh: number;
+  lotSize: number;
+  issueSize: number;
+  issueSizeUnit: string;
+  openDate: number;
+  closeDate: number;
+  allotmentDate: number;
+  listingDate: number;
+  status: 'upcoming' | 'open' | 'closed' | 'listed' | 'cancelled';
+  gmp: number;
+  subscription: number;
+  sector: string;
+  companyDescription: string;
+  minInvestment: number;
+  maxInvestment: number;
+}
+
+export async function getHeatmap(): Promise<SectorHeatmap[]> {
+  const { data } = await api.get('/heatmap');
+  return data;
+}
+
+export async function getIpoCalendar(): Promise<IPOItem[]> {
+  const { data } = await api.get('/ipo');
+  return data;
+}

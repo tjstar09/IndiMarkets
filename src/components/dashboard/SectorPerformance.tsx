@@ -7,39 +7,25 @@ import { BarChart3, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/utils/cn';
 import { WidgetCard } from './WidgetCard';
-import { useDashboardStore } from '@/store/useDashboardStore';
+import { useHeatmap } from '@/services/hooks';
 import { formatPriceChangePercent } from '@/utils/formatters';
-import type { SectorPerformance as SectorPerformanceType } from '@/types/dashboard';
 
 interface SectorPerformanceProps {
   loading?: boolean;
 }
 
-// Mock data for demonstration
-const MOCK_SECTORS: SectorPerformanceType[] = [
-  { sector: 'IT', changePct: 2.34, marketCap: 2850000, advanceCount: 12, declineCount: 3, unchangedCount: 1, topGainer: { symbol: 'HCLTECH', changePct: 4.5 }, topLoser: { symbol: 'MPHASIS', changePct: -1.2 }, stocksCount: 16, timestamp: Date.now() },
-  { sector: 'Banking', changePct: 1.87, marketCap: 12400000, advanceCount: 18, declineCount: 5, unchangedCount: 2, topGainer: { symbol: 'HDFCBANK', changePct: 2.8 }, topLoser: { symbol: 'INDUSINDBK', changePct: -0.9 }, stocksCount: 25, timestamp: Date.now() },
-  { sector: 'Pharma', changePct: 1.23, marketCap: 560000, advanceCount: 8, declineCount: 4, unchangedCount: 1, topGainer: { symbol: 'SUNPHARMA', changePct: 3.1 }, topLoser: { symbol: 'AUROPHARMA', changePct: -1.8 }, stocksCount: 13, timestamp: Date.now() },
-  { sector: 'Auto', changePct: 0.98, marketCap: 1890000, advanceCount: 10, declineCount: 6, unchangedCount: 0, topGainer: { symbol: 'TATAMOTORS', changePct: 3.4 }, topLoser: { symbol: 'M&M', changePct: -1.5 }, stocksCount: 16, timestamp: Date.now() },
-  { sector: 'FMCG', changePct: -0.45, marketCap: 4200000, advanceCount: 4, declineCount: 9, unchangedCount: 2, topGainer: { symbol: 'NESTLEIND', changePct: 1.2 }, topLoser: { symbol: 'BRITANNIA', changePct: -2.8 }, stocksCount: 15, timestamp: Date.now() },
-  { sector: 'Metal', changePct: -1.23, marketCap: 980000, advanceCount: 2, declineCount: 11, unchangedCount: 0, topGainer: { symbol: 'TATASTEEL', changePct: 0.8 }, topLoser: { symbol: 'HINDALCO', changePct: -3.5 }, stocksCount: 13, timestamp: Date.now() },
-  { sector: 'Energy', changePct: -1.89, marketCap: 3400000, advanceCount: 3, declineCount: 12, unchangedCount: 1, topGainer: { symbol: 'RELIANCE', changePct: 0.5 }, topLoser: { symbol: 'NTPC', changePct: -4.2 }, stocksCount: 16, timestamp: Date.now() },
-  { sector: 'Realty', changePct: 0.56, marketCap: 450000, advanceCount: 6, declineCount: 4, unchangedCount: 0, topGainer: { symbol: 'DLF', changePct: 2.1 }, topLoser: { symbol: 'OBEROIRLTY', changePct: -1.0 }, stocksCount: 10, timestamp: Date.now() },
-];
-
 export function SectorPerformance({ loading = false }: SectorPerformanceProps) {
-  const { sectorPerformance } = useDashboardStore();
-  const data = sectorPerformance.length > 0 ? sectorPerformance : MOCK_SECTORS;
+  const { data: sectorData, isLoading, error } = useHeatmap();
 
-  // Sort by change percentage descending
-  const sortedData = [...data].sort((a, b) => b.changePct - a.changePct);
+  const sortedData = [...(sectorData || [])].sort((a, b) => b.changePercent - a.changePercent);
 
   return (
     <WidgetCard
       title="Sector Performance"
-      subtitle="Today's sector heatmap"
+      subtitle="Today's live sector heatmap"
       icon={<BarChart3 size={16} />}
-      loading={loading}
+      loading={loading || isLoading}
+      error={error?.message || null}
       action={
         <Link
           to="/heatmap"
@@ -53,18 +39,18 @@ export function SectorPerformance({ loading = false }: SectorPerformanceProps) {
     >
       <div className="p-2 space-y-1">
         {sortedData.map((sector) => {
-          const isPositive = sector.changePct >= 0;
+          const isPositive = sector.changePercent >= 0;
           const totalStocks = sector.advanceCount + sector.declineCount + sector.unchangedCount;
           const advancePercent = totalStocks > 0 ? (sector.advanceCount / totalStocks) * 100 : 50;
 
           return (
             <div
-              key={sector.sector}
+              key={sector.name}
               className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent/50 transition-colors"
             >
               {/* Sector name */}
               <div className="w-24 flex-shrink-0">
-                <p className="font-medium text-sm text-foreground truncate">{sector.sector}</p>
+                <p className="font-medium text-sm text-foreground truncate">{sector.name}</p>
               </div>
 
               {/* Advance/Decline bar */}
@@ -96,12 +82,17 @@ export function SectorPerformance({ loading = false }: SectorPerformanceProps) {
                       : 'text-red-500 bg-red-500/10'
                   )}
                 >
-                  {formatPriceChangePercent(sector.changePct)}
+                  {formatPriceChangePercent(sector.changePercent)}
                 </span>
               </div>
             </div>
           );
         })}
+        {sortedData.length === 0 && !isLoading && (
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            No sector performance data available.
+          </div>
+        )}
       </div>
     </WidgetCard>
   );

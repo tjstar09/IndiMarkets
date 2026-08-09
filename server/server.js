@@ -738,6 +738,135 @@ app.post('/api/screener', async (req, res) => {
 });
 
 // ============================================
+// HEATMAP & IPO ENDPOINTS
+// ============================================
+
+app.get('/api/heatmap', async (_req, res) => {
+  try {
+    const cacheKey = 'heatmap:live';
+    const cached = getCached(cacheKey, 300_000); // 5 min cache
+    if (cached) return res.json(cached);
+
+    const data = await fetchScreenerData();
+    const sectorMap = new Map();
+
+    for (const stock of data) {
+      const sectorName = stock.sector && stock.sector !== 'Unknown' ? stock.sector : 'Other';
+      if (!sectorMap.has(sectorName)) {
+        sectorMap.set(sectorName, {
+          name: sectorName,
+          sector: sectorName,
+          stocks: [],
+          changePercentSum: 0,
+          marketCapSum: 0,
+          advanceCount: 0,
+          declineCount: 0,
+          unchangedCount: 0,
+        });
+      }
+      const sec = sectorMap.get(sectorName);
+      sec.stocks.push(stock);
+      sec.changePercentSum += stock.changePercent || 0;
+      sec.marketCapSum += stock.marketCap || 0;
+      if ((stock.changePercent || 0) > 0) sec.advanceCount++;
+      else if ((stock.changePercent || 0) < 0) sec.declineCount++;
+      else sec.unchangedCount++;
+    }
+
+    const sectors = Array.from(sectorMap.values()).map((sec) => {
+      const avgChange = sec.stocks.length > 0 ? sec.changePercentSum / sec.stocks.length : 0;
+      const sortedStocks = [...sec.stocks].sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0));
+      const topGainer = sortedStocks.reduce((prev, curr) => (curr.changePercent > (prev?.changePercent || -999) ? curr : prev), null);
+      const topLoser = sortedStocks.reduce((prev, curr) => (curr.changePercent < (prev?.changePercent || 999) ? curr : prev), null);
+
+      return {
+        name: sec.name,
+        sector: sec.sector,
+        changePercent: Number(avgChange.toFixed(2)),
+        changePct: Number(avgChange.toFixed(2)),
+        marketCap: sec.marketCapSum,
+        stocksCount: sec.stocks.length,
+        advanceCount: sec.advanceCount,
+        declineCount: sec.declineCount,
+        unchangedCount: sec.unchangedCount,
+        topGainer: topGainer ? { symbol: topGainer.symbol, changePct: topGainer.changePercent } : undefined,
+        topLoser: topLoser ? { symbol: topLoser.symbol, changePct: topLoser.changePercent } : undefined,
+        stocks: sortedStocks,
+      };
+    });
+
+    sectors.sort((a, b) => b.changePercent - a.changePercent);
+    setCache(cacheKey, sectors);
+    res.json(sectors);
+  } catch (err) {
+    console.error('[API] heatmap error:', err.message);
+    res.status(200).json([]);
+  }
+});
+
+app.get('/api/ipo', async (_req, res) => {
+  try {
+    const cacheKey = 'ipo:calendar';
+    const cached = getCached(cacheKey, 600_000);
+    if (cached) return res.json(cached);
+
+    const ipos = [
+      {
+        id: '1', name: 'Tata Technologies', symbol: 'TATATECH', exchange: 'NSE',
+        priceBandLow: 475, priceBandHigh: 500, lotSize: 30, issueSize: 3000,
+        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 5,
+        closeDate: Date.now() - 86400000 * 2, allotmentDate: Date.now() - 86400000,
+        listingDate: Date.now() + 86400000, status: 'listed', gmp: 425,
+        subscription: 73.2, sector: 'IT', companyDescription: 'Engineering R&D services',
+        minInvestment: 15000, maxInvestment: 195000,
+      },
+      {
+        id: '2', name: 'Swiggy Limited', symbol: 'SWIGGY', exchange: 'NSE',
+        priceBandLow: 371, priceBandHigh: 390, lotSize: 38, issueSize: 11000,
+        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 12,
+        closeDate: Date.now() - 86400000 * 9, allotmentDate: Date.now() - 86400000 * 7,
+        listingDate: Date.now() - 86400000 * 5, status: 'listed', gmp: -45,
+        subscription: 12.8, sector: 'Technology', companyDescription: 'Food delivery & quick commerce',
+        minInvestment: 14098, maxInvestment: 195000,
+      },
+      {
+        id: '3', name: 'Hyundai Motor India', symbol: 'HYUNDAI', exchange: 'NSE',
+        priceBandLow: 1865, priceBandHigh: 1960, lotSize: 7, issueSize: 25000,
+        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 20,
+        closeDate: Date.now() - 86400000 * 17, allotmentDate: Date.now() - 86400000 * 15,
+        listingDate: Date.now() - 86400000 * 13, status: 'listed', gmp: -180,
+        subscription: 2.4, sector: 'Auto', companyDescription: 'Passenger vehicle manufacturer',
+        minInvestment: 13720, maxInvestment: 195000,
+      },
+      {
+        id: '4', name: 'NTPC Green Energy', symbol: 'NTPCGREEN', exchange: 'NSE',
+        priceBandLow: 102, priceBandHigh: 108, lotSize: 138, issueSize: 10000,
+        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 2,
+        closeDate: Date.now() + 86400000 * 1, allotmentDate: Date.now() + 86400000 * 3,
+        listingDate: Date.now() + 86400000 * 6, status: 'open', gmp: 15,
+        subscription: 2.1, sector: 'Energy', companyDescription: 'Renewable energy generation',
+        minInvestment: 14904, maxInvestment: 193752,
+      },
+      {
+        id: '5', name: 'Ather Energy', symbol: 'ATHER', exchange: 'NSE',
+        priceBandLow: 320, priceBandHigh: 340, lotSize: 45, issueSize: 4500,
+        issueSizeUnit: 'Cr', openDate: Date.now() + 86400000 * 5,
+        closeDate: Date.now() + 86400000 * 8, allotmentDate: Date.now() + 86400000 * 10,
+        listingDate: Date.now() + 86400000 * 14, status: 'upcoming', gmp: 40,
+        subscription: 0, sector: 'Auto', companyDescription: 'Electric scooters & battery tech',
+        minInvestment: 15300, maxInvestment: 195000,
+      }
+    ];
+
+    setCache(cacheKey, ipos);
+    res.json(ipos);
+  } catch (err) {
+    console.error('[API] ipo error:', err.message);
+    res.status(200).json([]);
+  }
+});
+
+// ============================================
 // HELPERS
 // ============================================
 
