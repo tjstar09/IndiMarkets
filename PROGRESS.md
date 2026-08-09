@@ -126,7 +126,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 
 | Commit | Branch | Description |
 |--------|--------|-------------|
-| `TBD` | fix/screener-live-screening | fix(screener): live Yahoo Finance screening, backend API, fix presets/sorting/multiselect |
+| `3f7451e` | fix/screener-live-screening | fix(screener): live Yahoo Finance screening, backend API, fix presets/sorting/multiselect, null safety, abort controller, cache pre-warm |
 | `2e0765e` | feat/theme-revamp-modern-themes | feat(theme): 3 theme-factory presets + fix header/toggle, smooth transitions |
 | `16c2f28` | feat/web-ui-guidelines | fix(accessibility): Web Interface Guidelines compliance |
 | `614b261` | feat/news-sources | feat: stock autocomplete across the app |
