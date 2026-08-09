@@ -805,9 +805,10 @@ app.get('/api/heatmap', async (_req, res) => {
   }
 });
 
-app.get('/api/ipo', async (_req, res) => {
+app.get('/api/ipo', async (req, res) => {
   try {
-    const cacheKey = 'ipo:calendar';
+    const exchangeFilter = (req.query.exchange || 'NSE').toUpperCase();
+    const cacheKey = `ipo:calendar:${exchangeFilter}`;
     const cached = getCached(cacheKey, 600_000);
     if (cached) return res.json(cached);
 
@@ -893,8 +894,12 @@ app.get('/api/ipo', async (_req, res) => {
       };
     });
 
-    if (ipos.length > 0) setCache(cacheKey, ipos);
-    res.json(ipos);
+    const filtered = exchangeFilter === 'ALL'
+      ? ipos
+      : ipos.filter((ipo) => ipo.exchange === exchangeFilter);
+
+    if (filtered.length > 0) setCache(cacheKey, filtered);
+    res.json(filtered);
   } catch (err) {
     console.error('[API] ipo error:', err.message);
     res.status(200).json([]);

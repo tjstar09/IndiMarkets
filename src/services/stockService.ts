@@ -173,7 +173,7 @@ export async function getHeatmap(): Promise<SectorHeatmap[]> {
   return data;
 }
 
-export async function getIpoCalendar(): Promise<IPOItem[]> {
-  const { data } = await api.get('/ipo');
+export async function getIpoCalendar(exchange = 'NSE'): Promise<IPOItem[]> {
+  const { data } = await api.get(`/ipo?exchange=${encodeURIComponent(exchange)}`);
   return data;
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Calendar, Clock, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { formatDate } from '@/utils/formatters';
@@ -14,8 +15,11 @@ const statusConfig: Record<IPOStatus, { label: string; icon: React.ReactNode; co
   cancelled: { label: 'Cancelled', icon: <AlertCircle className="h-3 w-3" />, color: 'text-red-500 bg-red-500/10' },
 };
 
+const EXCHANGE_OPTIONS = ['ALL', 'NSE', 'BSE'] as const;
+
 export function IpoPage() {
-  const { data: ipoList, isLoading, error, refetch, isRefetching } = useIpoCalendar();
+  const [exchange, setExchange] = useState<string>('NSE');
+  const { data: ipoList, isLoading, error, refetch, isRefetching } = useIpoCalendar(exchange);
 
   return (
     <div className="p-4 space-y-6">
@@ -38,6 +42,27 @@ export function IpoPage() {
           <RefreshCw className={cn('h-3.5 w-3.5', isRefetching && 'animate-spin')} />
           Refresh
         </button>
+      </div>
+
+      {/* Exchange Filter */}
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium text-muted-foreground">Exchange:</span>
+        <div className="flex rounded-lg border border-border overflow-hidden">
+          {EXCHANGE_OPTIONS.map((opt) => (
+            <button
+              key={opt}
+              onClick={() => setExchange(opt)}
+              className={cn(
+                'px-3 py-1.5 text-xs font-medium transition-colors',
+                exchange === opt
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+              )}
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Loading state */}
