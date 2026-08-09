@@ -491,12 +491,12 @@ export interface ScreenerFilter {
   // Growth
   revenueGrowthYoyMin?: number;
   revenueGrowthYoyMax?: number;
-  revenueGrowthQqoqMin?: number;
-  revenueGrowthQqoqMax?: number;
+  revenueGrowthQoQMin?: number;
+  revenueGrowthQoQMax?: number;
   profitGrowthYoyMin?: number;
   profitGrowthYoyMax?: number;
-  profitGrowthQqoqMin?: number;
-  profitGrowthQqoqMax?: number;
+  profitGrowthQoQMin?: number;
+  profitGrowthQoQMax?: number;
   
   // Financial Health
   debtEquityMin?: number;
@@ -550,18 +550,34 @@ export interface ScreenerResult {
   ltp: number;
   changePercent: number;
   volume: number;
-  pe: number;
-  pb: number;
-  roe: number;
-  roce: number;
-  debtEquity: number;
-  revenueGrowthYoy: number;
-  profitGrowthYoy: number;
+  pe: number | null;
+  pb: number | null;
+  roe: number | null;
+  roce: number | null;
+  debtEquity: number | null;
+  revenueGrowthYoy: number | null;
+  profitGrowthYoy: number | null;
   dividendYield: number;
-  rsi: number;
-  macdSignal: string;
-  matches: string[];          // Which filters matched
-  score: number;              // Composite score 0-100
+  rsi: number | null;
+  macdSignal: string | null;
+  ps: number | null;
+  evEbitda: number | null;
+  profitMargin: number | null;
+  operatingMargin: number | null;
+  currentRatio: number | null;
+  interestCoverage: number | null;
+  payoutRatio: number | null;
+  week52High: number | null;
+  week52Low: number | null;
+  from52wHigh: number | null;
+  from52wLow: number | null;
+  volumeRatio: number | null;
+  near52wHigh: boolean;
+  near52wLow: boolean;
+  aboveSma50: boolean | null;
+  aboveSma200: boolean | null;
+  matches: string[];
+  score: number;
 }
 
 export interface ScreenerResponse {

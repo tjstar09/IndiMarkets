@@ -733,7 +733,7 @@ app.post('/api/screener', async (req, res) => {
     });
   } catch (err) {
     console.error('[API] screener error:', err.message);
-    res.status(200).json({ results: [], totalCount: 0, timestamp: Date.now(), error: err.message });
+    res.status(500).json({ results: [], totalCount: 0, timestamp: Date.now(), error: err.message });
   }
 });
 
@@ -796,4 +796,8 @@ function getPeriod1(range) {
 
 app.listen(PORT, () => {
   console.log(`IndiMarkets API server running on http://localhost:${PORT}`);
+  // Pre-warm screener cache in background so first request is fast
+  fetchScreenerData()
+    .then((data) => console.log(`[Screener] Pre-warmed cache with ${data.length} stocks`))
+    .catch((err) => console.error('[Screener] Pre-warm failed:', err.message));
 });

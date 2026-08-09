@@ -13,7 +13,7 @@ export interface ScreenerResponse {
   error?: string;
 }
 
-export async function runScreener(filters: ScreenerFilter): Promise<ScreenerResponse> {
-  const { data } = await api.post('/screener', filters);
+export async function runScreener(filters: ScreenerFilter, signal?: AbortSignal): Promise<ScreenerResponse> {
+  const { data } = await api.post('/screener', filters, { signal });
   return data;
 }

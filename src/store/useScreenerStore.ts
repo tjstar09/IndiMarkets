@@ -116,9 +116,14 @@ export const useScreenerStore = create<ScreenerState>()(
       filterGroups: DEFAULT_FILTER_GROUPS,
 
       // Filters
-      setFilter: (key, value) => set((state) => ({
-        filters: { ...state.filters, [key]: value },
-      })),
+      setFilter: (key, value) => set((state) => {
+        if (value === undefined || value === null) {
+          const next = { ...state.filters };
+          delete (next as Record<string, unknown>)[key];
+          return { filters: next };
+        }
+        return { filters: { ...state.filters, [key]: value } };
+      }),
 
       setFilters: (newFilters) => set((state) => ({
         filters: { ...state.filters, ...newFilters },
