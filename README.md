@@ -30,3 +30,15 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Running
+
+```bash
+npm run dev          # Frontend only (port 5173)
+npm run server       # Backend only (port 3001)
+npm run dev:all      # Frontend + backend concurrently
+```
+
+## Stock Screener
+
+The screener uses live Yahoo Finance data for50 NSE stocks. Set filters and click "Run Screener" to screen against real market data. First load takes ~15s (data is cached for 10 minutes). Falls back to mock data if the backend is offline.

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   Filter,
   Search,
@@ -43,21 +43,33 @@ export function ScreenerPage() {
     selectedIds,
     setResults,
     setLoading,
-    runScreener,
+    setError,
+    runScreener: storeRunScreener,
     setFilter,
     resetFilters,
     isFilterPanelOpen,
     toggleFilterPanel,
   } = useScreenerStore();
 
+  const abortRef = useRef<AbortController | null>(null);
+
   const hasActiveFilters = Object.keys(filters).some(
     (k) => filters[k as keyof typeof filters] !== undefined && filters[k as keyof typeof filters] !== null
   );
 
-  const runMockScreener = useCallback(() => {
+  const handleRun = useCallback(async () => {
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
+
+    storeRunScreener();
     setLoading(true);
-    // Simulate API delay
-    setTimeout(() => {
+
+    try {
+      const { runScreener } = await import('@/services/screenerService');
+      const response = await runScreener(filters);
+      setResults(response.results, response.totalCount);
+    } catch {
+      console.log('[Screener] API unavailable, using mock data');
       let filtered = MOCK_RESULTS;
 
       if (hasActiveFilters) {
@@ -78,13 +90,11 @@ export function ScreenerPage() {
       }
 
       setResults(filtered, filtered.length);
-    }, 500);
-  }, [filters, hasActiveFilters, setResults, setLoading]);
-
-  const handleRun = () => {
-    runScreener();
-    runMockScreener();
-  };
+      setError(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [filters, hasActiveFilters, setResults, setLoading, setError, storeRunScreener]);
 
   return (
     <div className="p-4 space-y-4">
@@ -131,13 +141,14 @@ export function ScreenerPage() {
           <span className="text-xs text-muted-foreground">Active filters:</span>
           {Object.entries(filters).map(([key, value]) => {
             if (value === undefined || value === null) return null;
+            if (Array.isArray(value) && value.length === 0) return null;
             return (
               <button
                 key={key}
                 onClick={() => setFilter(key, undefined)}
                 className="flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
               >
-                {key}: {String(value)}
+                {key}: {Array.isArray(value) ? value.join(', ') : String(value)}
                 <X className="h-3 w-3" />
               </button>
             );

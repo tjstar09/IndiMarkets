@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { ArrowUpDown, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useScreenerStore } from '@/store/useScreenerStore';
@@ -26,8 +27,24 @@ export function ScreenerResultsTable({ className }: { className?: string }) {
     setSort,
   } = useScreenerStore();
 
+  const sortedResults = useMemo(() => {
+    if (!sortBy) return results;
+    return [...results].sort((a, b) => {
+      const aVal = (a as unknown as Record<string, unknown>)[sortBy];
+      const bVal = (b as unknown as Record<string, unknown>)[sortBy];
+      if (aVal == null && bVal == null) return 0;
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
+      }
+      const cmp = String(aVal).localeCompare(String(bVal));
+      return sortOrder === 'asc' ? cmp : -cmp;
+    });
+  }, [results, sortBy, sortOrder]);
+
   const visibleColumns = columnOrder.filter((key) => columnVisibility[key]);
-  const allSelected = results.length > 0 && selectedIds.length === results.length;
+  const allSelected = sortedResults.length > 0 && selectedIds.length === sortedResults.length;
 
   return (
     <div className={cn('overflow-x-auto', className)}>
@@ -72,7 +89,7 @@ export function ScreenerResultsTable({ className }: { className?: string }) {
           </tr>
         </thead>
         <tbody>
-          {results.map((row) => (
+          {sortedResults.map((row) => (
             <tr
               key={row.symbol}
               className={cn(

@@ -391,7 +391,19 @@ export const DEFAULT_FILTER_GROUPS: ScreenerFilterGroup[] = [
         { value: 'NSE', label: 'NSE' },
         { value: 'BSE', label: 'BSE' },
       ]},
-      { key: 'sectors', label: 'Sectors', type: 'multiselect', category: 'classification', options: [] }, // Populated dynamically
+      { key: 'sectors', label: 'Sectors', type: 'multiselect', category: 'classification', options: [
+        { value: 'IT', label: 'IT' },
+        { value: 'Financial', label: 'Financial' },
+        { value: 'Energy', label: 'Energy' },
+        { value: 'Consumer', label: 'Consumer' },
+        { value: 'Pharma', label: 'Pharma' },
+        { value: 'Auto', label: 'Auto' },
+        { value: 'FMCG', label: 'FMCG' },
+        { value: 'Telecom', label: 'Telecom' },
+        { value: 'Metal', label: 'Metal' },
+        { value: 'Infrastructure', label: 'Infrastructure' },
+        { value: 'Diversified', label: 'Diversified' },
+      ]},
       { key: 'industries', label: 'Industries', type: 'multiselect', category: 'classification', options: [] },
       { key: 'instrumentTypes', label: 'Instrument Types', type: 'multiselect', category: 'classification', options: [
         { value: 'EQUITY', label: 'Equity' },

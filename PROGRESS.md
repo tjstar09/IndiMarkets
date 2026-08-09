@@ -27,7 +27,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 ### Backend API Server (`server/server.js`)
 - [x] Express server on port 3001 with CORS
 - [x] yahoo-finance2 v4 (upgraded from v2 to fix 429 rate limiting)
-- [x] Endpoints: `/api/stock/quote`, `/api/stock/quotes`, `/api/stock/history`, `/api/stock/fundamentals`, `/api/stock/search`, `/api/indices`, `/api/news`
+- [x] Endpoints: `/api/stock/quote`, `/api/stock/quotes`, `/api/stock/history`, `/api/stock/fundamentals`, `/api/stock/search`, `/api/indices`, `/api/news`, `/api/screener` (POST)
 - [x] Sequential fetching with 150-200ms delay to avoid rate limiting
 - [x] In-memory cache (1min quotes, 5min history, 10min fundamentals)
 - [x] All endpoints return 200 with empty data on error (frontend shows mock)
@@ -47,7 +47,8 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] `api.ts` - Axios client with error interceptor
 - [x] `stockService.ts` - getQuote, getQuotes, getHistory, getFundamentals, searchStocks, getIndices
 - [x] `newsService.ts` - getGeneralNews
-- [x] `hooks.ts` - All React Query hooks with retry: false, staleTime 5-10min
+- [x] `screenerService.ts` - runScreener (POST with filters, server-side screening)
+- [x] `hooks.ts` - All React Query hooks with retry: false, staleTime 5-10min, useScreenerQuery
 - [x] Mock data fallback in every page (works without server)
 
 ### Layout Components
@@ -61,7 +62,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] **StockPage** - Stock detail with header, chart, fundamentals, actions (no mock data, clean error state)
 - [x] **WatchlistsPage** - Watchlist management with sidebar, table, create dialog
 - [x] **NewsPage** - Multi-source RSS news with category tabs, sentiment overview, source filter
-- [x] **ScreenerPage** - Stock screener with filter panel, results table, bulk actions
+- [x] **ScreenerPage** - Stock screener with live Yahoo Finance screening, filter panel, results table, bulk actions, mock fallback
 - [x] **SimulationPage** - Paper trading with portfolio, trade form (with autocomplete), order history
 - [x] **CalculatorsPage** - SIP, Lumpsum, Returns calculators
 - [x] **HeatmapPage** - Market heatmap visualization
@@ -75,7 +76,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] **Watchlist**: WatchlistHeader, WatchlistTable, CreateWatchlistDialog, WatchlistSidebar
 - [x] **News**: NewsCard, NewsCategoryTabs, BreakingNewsBar, NewsFilterBar, SentimentOverview, SentimentBadge
 - [x] **Simulation**: TradeForm (with autocomplete), PortfolioSummary, OrderHistory
-- [x] **Screener**: ScreenerFilterPanel, ScreenerResultsTable
+- [x] **Screener**: ScreenerFilterPanel (with multiselect), ScreenerResultsTable (with sorting), ScreenerPresets
 - [x] **Calculators**: SIPCalculator, LumpsumCalculator, ReturnsCalculator
 - [x] **Common**: LoadingSkeleton (16 variants), SearchAutocomplete (3 variants), ErrorBoundary, ThemeProvider
 
@@ -125,6 +126,7 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 
 | Commit | Branch | Description |
 |--------|--------|-------------|
+| `TBD` | fix/screener-live-screening | fix(screener): live Yahoo Finance screening, backend API, fix presets/sorting/multiselect |
 | `2e0765e` | feat/theme-revamp-modern-themes | feat(theme): 3 theme-factory presets + fix header/toggle, smooth transitions |
 | `16c2f28` | feat/web-ui-guidelines | fix(accessibility): Web Interface Guidelines compliance |
 | `614b261` | feat/news-sources | feat: stock autocomplete across the app |
@@ -154,3 +156,5 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 4. No stock symbol extraction from news articles on the client side
 5. CommandPalette `createWatchlist` uses `prompt()` instead of a proper dialog
 6. Calculators don't accept stock symbols (purely numerical)
+7. Screener first-load takes ~15s (Yahoo Finance sequential fetch for 50 stocks), subsequent loads are cached 10min
+8. Screener does not compute RSI, MACD, SMA (not available from Yahoo Finance quote API)

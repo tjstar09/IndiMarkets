@@ -13,6 +13,8 @@ import {
   getIndices,
 } from './stockService';
 import { getGeneralNews } from './newsService';
+import { runScreener } from './screenerService';
+import type { ScreenerFilter } from '@/types/stock';
 
 export function useStockQuote(symbol: string, enabled = true) {
   return useQuery({
@@ -83,6 +85,16 @@ export function useNews(enabled = true) {
   return useQuery({
     queryKey: ['news'],
     queryFn: getGeneralNews,
+    enabled,
+    staleTime: 600_000, // 10 min
+    retry: false,
+  });
+}
+
+export function useScreenerQuery(filters: ScreenerFilter, enabled = true) {
+  return useQuery({
+    queryKey: ['screener', JSON.stringify(filters)],
+    queryFn: () => runScreener(filters),
     enabled,
     staleTime: 600_000, // 10 min
     retry: false,

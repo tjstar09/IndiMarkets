@@ -435,6 +435,309 @@ function extractSymbols(text) {
 }
 
 // ============================================
+// SCREENER
+// ============================================
+
+const SCREENER_UNIVERSE = [
+  'RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ICICIBANK', 'HINDUNILVR', 'ITC',
+  'SBIN', 'BHARTIARTL', 'KOTAKBANK', 'LT', 'AXISBANK', 'WIPRO', 'ASIANPAINT',
+  'MARUTI', 'HCLTECH', 'SUNPHARMA', 'TATAMOTORS', 'TATASTEEL', 'BAJFINANCE',
+  'BAJAJFINSV', 'NTPC', 'POWERGRID', 'ONGC', 'TITAN', 'ULTRACEMCO', 'NESTLEIND',
+  'TECHM', 'ADANIENT', 'ADANIPORTS', 'JSWSTEEL', 'TATACONSUM', 'HDFCLIFE',
+  'SBILIFE', 'DIVISLAB', 'DRREDDY', 'CIPLA', 'BRITANNIA', 'EICHERMOT', 'HEROMOTOCO',
+  'COALINDIA', 'GRASIM', 'HINDALCO', 'INDUSINDBK', 'BPCL', 'IOC', 'GAIL',
+  'TRENT', 'BEL', 'HAL',
+];
+
+async function fetchScreenerData() {
+  const cacheKey = 'screener:data';
+  const cached = getCached(cacheKey, 600_000); // 10 min cache
+  if (cached) return cached;
+
+  const symbols = SCREENER_UNIVERSE.map(formatSymbol);
+
+  // Fetch quotes sequentially
+  const quoteResults = await fetchSequentially(
+    symbols.map((s) => () => yahooFinance.quote(s)),
+    150
+  );
+
+  const quotes = {};
+  for (const r of quoteResults) {
+    if (r.status === 'fulfilled' && r.value) {
+      const q = r.value;
+      quotes[q.symbol] = {
+        symbol: q.symbol?.replace('.NS', ''),
+        name: q.shortName || q.longName || q.symbol?.replace('.NS', ''),
+        exchange: q.exchange === 'NSI' || q.exchange === 'NSE' ? 'NSE' : 'BSE',
+        ltp: q.regularMarketPrice,
+        changePercent: q.regularMarketChangePercent,
+        volume: q.regularMarketVolume,
+        marketCap: q.marketCap,
+        pe: q.trailingPE,
+        pb: q.priceToBook,
+        week52High: q.fiftyTwoWeekHigh,
+        week52Low: q.fiftyTwoWeekLow,
+        dividendYield: q.dividendYield,
+        avgVolume: q.averageDailyVolume3Month || q.regularMarketVolume,
+      };
+    }
+  }
+
+  // Fetch fundamentals for stocks that have quotes
+  const fetchedSymbols = Object.keys(quotes);
+  const fundResults = await fetchSequentially(
+    fetchedSymbols.map((s) => () =>
+      yahooFinance.quoteSummary(`${s}.NS`, {
+        modules: ['defaultKeyStatistics', 'financialData', 'summaryDetail', 'assetProfile'],
+      })
+    ),
+    150
+  );
+
+  const fundamentals = {};
+  for (let i = 0; i < fetchedSymbols.length; i++) {
+    const r = fundResults[i];
+    if (r.status === 'fulfilled' && r.value) {
+      const f = r.value;
+      fundamentals[fetchedSymbols[i]] = {
+        sector: f.assetProfile?.sector || 'Unknown',
+        industry: f.assetProfile?.industry || 'Unknown',
+        roe: f.defaultKeyStatistics?.returnOnEquity != null
+          ? f.defaultKeyStatistics.returnOnEquity * 100
+          : null,
+        roce: f.defaultKeyStatistics?.returnOnCapital != null
+          ? f.defaultKeyStatistics.returnOnCapital * 100
+          : null,
+        debtEquity: f.defaultKeyStatistics?.debtToEquity != null
+          ? f.defaultKeyStatistics.debtToEquity / 100
+          : null,
+        profitMargin: f.financialData?.profitMargins != null
+          ? f.financialData.profitMargins * 100
+          : null,
+        operatingMargin: f.financialData?.operatingMargins != null
+          ? f.financialData.operatingMargins * 100
+          : null,
+        revenueGrowthYoy: f.financialData?.revenueGrowth != null
+          ? f.financialData.revenueGrowth * 100
+          : null,
+        profitGrowthYoy: f.financialData?.earningsGrowth != null
+          ? f.financialData.earningsGrowth * 100
+          : null,
+        currentRatio: f.financialData?.currentRatio,
+        interestCoverage: f.defaultKeyStatistics?.interestCoverage,
+        payoutRatio: f.summaryDetail?.payoutRatio != null
+          ? f.summaryDetail.payoutRatio * 100
+          : null,
+        ps: f.defaultKeyStatistics?.priceToSalesTrailing12Months,
+        evEbitda: f.defaultKeyStatistics?.enterpriseToEbitda,
+      };
+    }
+  }
+
+  // Merge into ScreenerResult format
+  const results = [];
+  for (const sym of fetchedSymbols) {
+    const q = quotes[sym];
+    const f = fundamentals[sym] || {};
+    if (!q || !q.ltp) continue;
+
+    const fromHigh = q.week52High ? ((q.week52High - q.ltp) / q.week52High) * 100 : null;
+    const fromLow = q.week52Low ? ((q.ltp - q.week52Low) / q.week52Low) * 100 : null;
+    const volumeRatio = q.avgVolume && q.avgVolume > 0 ? q.volume / q.avgVolume : null;
+
+    results.push({
+      symbol: q.symbol,
+      name: q.name,
+      exchange: q.exchange,
+      sector: f.sector || 'Unknown',
+      industry: f.industry || 'Unknown',
+      marketCap: q.marketCap ? Math.round(q.marketCap / 1e7) : 0, // Convert to crores
+      ltp: q.ltp,
+      changePercent: q.changePercent || 0,
+      volume: q.volume || 0,
+      pe: q.pe,
+      pb: q.pb,
+      roe: f.roe,
+      roce: f.roce,
+      debtEquity: f.debtEquity,
+      revenueGrowthYoy: f.revenueGrowthYoy,
+      profitGrowthYoy: f.profitGrowthYoy,
+      dividendYield: q.dividendYield ? q.dividendYield * 100 : 0,
+      rsi: null, // Not available from Yahoo Finance
+      macdSignal: null,
+      ps: f.ps,
+      evEbitda: f.evEbitda,
+      profitMargin: f.profitMargin,
+      operatingMargin: f.operatingMargin,
+      currentRatio: f.currentRatio,
+      interestCoverage: f.interestCoverage,
+      payoutRatio: f.payoutRatio,
+      week52High: q.week52High,
+      week52Low: q.week52Low,
+      from52wHigh: fromHigh,
+      from52wLow: fromLow,
+      volumeRatio: volumeRatio,
+      near52wHigh: fromHigh != null && fromHigh <= 5,
+      near52wLow: fromLow != null && fromLow <= 5,
+      aboveSma50: null, // Not computed from Yahoo
+      aboveSma200: null,
+      matches: [],
+      score: 0,
+    });
+  }
+
+  if (results.length > 0) setCache(cacheKey, results);
+  return results;
+}
+
+function applyScreenerFilters(data, filters) {
+  let filtered = data;
+
+  // Market Cap (stored in crores)
+  if (filters.marketCapMin != null) filtered = filtered.filter((s) => s.marketCap >= filters.marketCapMin);
+  if (filters.marketCapMax != null) filtered = filtered.filter((s) => s.marketCap <= filters.marketCapMax);
+
+  // Valuation
+  if (filters.peMin != null) filtered = filtered.filter((s) => s.pe != null && s.pe >= filters.peMin);
+  if (filters.peMax != null) filtered = filtered.filter((s) => s.pe != null && s.pe <= filters.peMax);
+  if (filters.pbMin != null) filtered = filtered.filter((s) => s.pb != null && s.pb >= filters.pbMin);
+  if (filters.pbMax != null) filtered = filtered.filter((s) => s.pb != null && s.pb <= filters.pbMax);
+  if (filters.psMin != null) filtered = filtered.filter((s) => s.ps != null && s.ps >= filters.psMin);
+  if (filters.psMax != null) filtered = filtered.filter((s) => s.ps != null && s.ps <= filters.psMax);
+  if (filters.evEbitdaMin != null) filtered = filtered.filter((s) => s.evEbitda != null && s.evEbitda >= filters.evEbitdaMin);
+  if (filters.evEbitdaMax != null) filtered = filtered.filter((s) => s.evEbitda != null && s.evEbitda <= filters.evEbitdaMax);
+
+  // Profitability
+  if (filters.roeMin != null) filtered = filtered.filter((s) => s.roe != null && s.roe >= filters.roeMin);
+  if (filters.roeMax != null) filtered = filtered.filter((s) => s.roe != null && s.roe <= filters.roeMax);
+  if (filters.roceMin != null) filtered = filtered.filter((s) => s.roce != null && s.roce >= filters.roceMin);
+  if (filters.roceMax != null) filtered = filtered.filter((s) => s.roce != null && s.roce <= filters.roceMax);
+  if (filters.profitMarginMin != null) filtered = filtered.filter((s) => s.profitMargin != null && s.profitMargin >= filters.profitMarginMin);
+  if (filters.profitMarginMax != null) filtered = filtered.filter((s) => s.profitMargin != null && s.profitMargin <= filters.profitMarginMax);
+  if (filters.operatingMarginMin != null) filtered = filtered.filter((s) => s.operatingMargin != null && s.operatingMargin >= filters.operatingMarginMin);
+  if (filters.operatingMarginMax != null) filtered = filtered.filter((s) => s.operatingMargin != null && s.operatingMargin <= filters.operatingMarginMax);
+
+  // Growth
+  if (filters.revenueGrowthYoyMin != null) filtered = filtered.filter((s) => s.revenueGrowthYoy != null && s.revenueGrowthYoy >= filters.revenueGrowthYoyMin);
+  if (filters.revenueGrowthYoyMax != null) filtered = filtered.filter((s) => s.revenueGrowthYoy != null && s.revenueGrowthYoy <= filters.revenueGrowthYoyMax);
+  if (filters.profitGrowthYoyMin != null) filtered = filtered.filter((s) => s.profitGrowthYoy != null && s.profitGrowthYoy >= filters.profitGrowthYoyMin);
+  if (filters.profitGrowthYoyMax != null) filtered = filtered.filter((s) => s.profitGrowthYoy != null && s.profitGrowthYoy <= filters.profitGrowthYoyMax);
+
+  // Financial Health
+  if (filters.debtEquityMin != null) filtered = filtered.filter((s) => s.debtEquity != null && s.debtEquity >= filters.debtEquityMin);
+  if (filters.debtEquityMax != null) filtered = filtered.filter((s) => s.debtEquity != null && s.debtEquity <= filters.debtEquityMax);
+  if (filters.currentRatioMin != null) filtered = filtered.filter((s) => s.currentRatio != null && s.currentRatio >= filters.currentRatioMin);
+  if (filters.currentRatioMax != null) filtered = filtered.filter((s) => s.currentRatio != null && s.currentRatio <= filters.currentRatioMax);
+  if (filters.interestCoverageMin != null) filtered = filtered.filter((s) => s.interestCoverage != null && s.interestCoverage >= filters.interestCoverageMin);
+
+  // Dividends
+  if (filters.dividendYieldMin != null) filtered = filtered.filter((s) => s.dividendYield >= filters.dividendYieldMin);
+  if (filters.dividendYieldMax != null) filtered = filtered.filter((s) => s.dividendYield <= filters.dividendYieldMax);
+  if (filters.payoutRatioMin != null) filtered = filtered.filter((s) => s.payoutRatio != null && s.payoutRatio >= filters.payoutRatioMin);
+  if (filters.payoutRatioMax != null) filtered = filtered.filter((s) => s.payoutRatio != null && s.payoutRatio <= filters.payoutRatioMax);
+
+  // 52-Week Range
+  if (filters.near52wHigh) filtered = filtered.filter((s) => s.near52wHigh);
+  if (filters.near52wLow) filtered = filtered.filter((s) => s.near52wLow);
+  if (filters.from52wHighMin != null) filtered = filtered.filter((s) => s.from52wHigh != null && s.from52wHigh >= filters.from52wHighMin);
+  if (filters.from52wHighMax != null) filtered = filtered.filter((s) => s.from52wHigh != null && s.from52wHigh <= filters.from52wHighMax);
+  if (filters.from52wLowMin != null) filtered = filtered.filter((s) => s.from52wLow != null && s.from52wLow >= filters.from52wLowMin);
+  if (filters.from52wLowMax != null) filtered = filtered.filter((s) => s.from52wLow != null && s.from52wLow <= filters.from52wLowMax);
+
+  // Technical
+  if (filters.macdSignal) filtered = filtered.filter((s) => s.macdSignal === filters.macdSignal);
+  if (filters.bbPosition) filtered = filtered.filter((s) => s.bbPosition === filters.bbPosition);
+  if (filters.volumeRatioMin != null) filtered = filtered.filter((s) => s.volumeRatio != null && s.volumeRatio >= filters.volumeRatioMin);
+  if (filters.aboveSma50 === true) filtered = filtered.filter((s) => s.aboveSma50 === true);
+  if (filters.belowSma50 === true) filtered = filtered.filter((s) => s.aboveSma50 === false);
+  if (filters.aboveSma200 === true) filtered = filtered.filter((s) => s.aboveSma200 === true);
+  if (filters.belowSma200 === true) filtered = filtered.filter((s) => s.aboveSma200 === false);
+
+  // Classification
+  if (filters.sectors && filters.sectors.length > 0) {
+    filtered = filtered.filter((s) => filters.sectors.includes(s.sector));
+  }
+  if (filters.exchanges && filters.exchanges.length > 0) {
+    filtered = filtered.filter((s) => filters.exchanges.includes(s.exchange));
+  }
+  if (filters.industries && filters.industries.length > 0) {
+    filtered = filtered.filter((s) => filters.industries.includes(s.industry));
+  }
+
+  return filtered;
+}
+
+function scoreScreenerResults(results, filters) {
+  const activeKeys = Object.keys(filters).filter(
+    (k) => filters[k] != null && filters[k] !== '' && filters[k] !== false
+      && !(Array.isArray(filters[k]) && filters[k].length === 0)
+  );
+
+  if (activeKeys.length === 0) {
+    return results.map((s) => ({ ...s, score: 50, matches: [] }));
+  }
+
+  return results.map((stock) => {
+    const matches = [];
+    let score = 0;
+
+    for (const key of activeKeys) {
+      const val = filters[key];
+      let passed = false;
+
+      if (key === 'marketCapMin' && stock.marketCap >= val) passed = true;
+      else if (key === 'marketCapMax' && stock.marketCap <= val) passed = true;
+      else if (key === 'peMin' && stock.pe != null && stock.pe >= val) passed = true;
+      else if (key === 'peMax' && stock.pe != null && stock.pe <= val) passed = true;
+      else if (key === 'pbMin' && stock.pb != null && stock.pb >= val) passed = true;
+      else if (key === 'pbMax' && stock.pb != null && stock.pb <= val) passed = true;
+      else if (key === 'roeMin' && stock.roe != null && stock.roe >= val) passed = true;
+      else if (key === 'roeMax' && stock.roe != null && stock.roe <= val) passed = true;
+      else if (key === 'roceMin' && stock.roce != null && stock.roce >= val) passed = true;
+      else if (key === 'debtEquityMax' && stock.debtEquity != null && stock.debtEquity <= val) passed = true;
+      else if (key === 'revenueGrowthYoyMin' && stock.revenueGrowthYoy != null && stock.revenueGrowthYoy >= val) passed = true;
+      else if (key === 'profitGrowthYoyMin' && stock.profitGrowthYoy != null && stock.profitGrowthYoy >= val) passed = true;
+      else if (key === 'dividendYieldMin' && stock.dividendYield >= val) passed = true;
+      else if (key === 'near52wHigh' && stock.near52wHigh) passed = true;
+      else if (key === 'near52wLow' && stock.near52wLow) passed = true;
+      else if (Array.isArray(val) && val.length > 0) {
+        const field = key === 'sectors' ? 'sector' : key === 'exchanges' ? 'exchange' : 'industry';
+        if (val.includes(stock[field])) passed = true;
+      }
+
+      if (passed) {
+        matches.push(key);
+        score += Math.round(100 / activeKeys.length);
+      }
+    }
+
+    return { ...stock, matches, score: Math.min(score, 100) };
+  });
+}
+
+app.post('/api/screener', async (req, res) => {
+  try {
+    const filters = req.body || {};
+    const data = await fetchScreenerData();
+    const filtered = applyScreenerFilters(data, filters);
+    const scored = scoreScreenerResults(filtered, filters);
+
+    // Sort by score descending by default
+    scored.sort((a, b) => b.score - a.score);
+
+    res.json({
+      results: scored,
+      totalCount: scored.length,
+      timestamp: Date.now(),
+    });
+  } catch (err) {
+    console.error('[API] screener error:', err.message);
+    res.status(200).json({ results: [], totalCount: 0, timestamp: Date.now(), error: err.message });
+  }
+});
+
+// ============================================
 // HELPERS
 // ============================================
 

@@ -14,6 +14,37 @@ function FilterInput({ fieldKey, label, type, min, max, step, options, value, on
   value: unknown;
   onChange: (key: string, value: unknown) => void;
 }) {
+  if (type === 'multiselect' && options) {
+    const selected = Array.isArray(value) ? value as (string | number)[] : [];
+    const toggle = (opt: string | number) => {
+      const next = selected.includes(opt)
+        ? selected.filter((v) => v !== opt)
+        : [...selected, opt];
+      onChange(fieldKey, next.length > 0 ? next : undefined);
+    };
+    return (
+      <div>
+        <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
+        <div className="flex flex-wrap gap-1">
+          {options.map((opt) => (
+            <button
+              key={String(opt.value)}
+              onClick={() => toggle(opt.value)}
+              className={cn(
+                'px-2 py-1 text-xs rounded border transition-colors',
+                selected.includes(opt.value)
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'border-border text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (type === 'select' && options) {
     return (
       <div>
