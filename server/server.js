@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import YahooFinance from 'yahoo-finance2';
@@ -810,55 +811,89 @@ app.get('/api/ipo', async (_req, res) => {
     const cached = getCached(cacheKey, 600_000);
     if (cached) return res.json(cached);
 
-    const ipos = [
-      {
-        id: '1', name: 'Tata Technologies', symbol: 'TATATECH', exchange: 'NSE',
-        priceBandLow: 475, priceBandHigh: 500, lotSize: 30, issueSize: 3000,
-        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 5,
-        closeDate: Date.now() - 86400000 * 2, allotmentDate: Date.now() - 86400000,
-        listingDate: Date.now() + 86400000, status: 'listed', gmp: 425,
-        subscription: 73.2, sector: 'IT', companyDescription: 'Engineering R&D services',
-        minInvestment: 15000, maxInvestment: 195000,
-      },
-      {
-        id: '2', name: 'Swiggy Limited', symbol: 'SWIGGY', exchange: 'NSE',
-        priceBandLow: 371, priceBandHigh: 390, lotSize: 38, issueSize: 11000,
-        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 12,
-        closeDate: Date.now() - 86400000 * 9, allotmentDate: Date.now() - 86400000 * 7,
-        listingDate: Date.now() - 86400000 * 5, status: 'listed', gmp: -45,
-        subscription: 12.8, sector: 'Technology', companyDescription: 'Food delivery & quick commerce',
-        minInvestment: 14098, maxInvestment: 195000,
-      },
-      {
-        id: '3', name: 'Hyundai Motor India', symbol: 'HYUNDAI', exchange: 'NSE',
-        priceBandLow: 1865, priceBandHigh: 1960, lotSize: 7, issueSize: 25000,
-        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 20,
-        closeDate: Date.now() - 86400000 * 17, allotmentDate: Date.now() - 86400000 * 15,
-        listingDate: Date.now() - 86400000 * 13, status: 'listed', gmp: -180,
-        subscription: 2.4, sector: 'Auto', companyDescription: 'Passenger vehicle manufacturer',
-        minInvestment: 13720, maxInvestment: 195000,
-      },
-      {
-        id: '4', name: 'NTPC Green Energy', symbol: 'NTPCGREEN', exchange: 'NSE',
-        priceBandLow: 102, priceBandHigh: 108, lotSize: 138, issueSize: 10000,
-        issueSizeUnit: 'Cr', openDate: Date.now() - 86400000 * 2,
-        closeDate: Date.now() + 86400000 * 1, allotmentDate: Date.now() + 86400000 * 3,
-        listingDate: Date.now() + 86400000 * 6, status: 'open', gmp: 15,
-        subscription: 2.1, sector: 'Energy', companyDescription: 'Renewable energy generation',
-        minInvestment: 14904, maxInvestment: 193752,
-      },
-      {
-        id: '5', name: 'Ather Energy', symbol: 'ATHER', exchange: 'NSE',
-        priceBandLow: 320, priceBandHigh: 340, lotSize: 45, issueSize: 4500,
-        issueSizeUnit: 'Cr', openDate: Date.now() + 86400000 * 5,
-        closeDate: Date.now() + 86400000 * 8, allotmentDate: Date.now() + 86400000 * 10,
-        listingDate: Date.now() + 86400000 * 14, status: 'upcoming', gmp: 40,
-        subscription: 0, sector: 'Auto', companyDescription: 'Electric scooters & battery tech',
-        minInvestment: 15300, maxInvestment: 195000,
-      }
-    ];
+    const finnhubKey = process.env.IPO_API_KEY;
+    if (!finnhubKey) {
+      console.warn('[API] IPO_API_KEY not set in .env — returning empty IPO list');
+      return res.json([]);
+    }
 
-    setCache(cacheKey, ipos);
+    const today = new Date();
+    const threeMonthsAgo = new Date(today.getTime() - 90 * 86400000);
+    const sixMonthsAhead = new Date(today.getTime() + 180 * 86400000);
+
+    const formatDate = (d) => d.toISOString().split('T')[0];
+
+    const url = `https://finnhub.io/api/v1/calendar/ipo?from=${formatDate(threeMonthsAgo)}&to=${formatDate(sixMonthsAhead)}&token=${finnhubKey}`;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+
+    const response = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (!response.ok) {
+      console.error(`[API] Finnhub IPO error: HTTP ${response.status}`);
+      return res.json([]);
+    }
+
+    const data = await response.json();
+    const finnhubIpos = data.ipoCalendar || [];
+
+    const now = Date.now();
+    const ipos = finnhubIpos.map((item, i) => {
+      const ipoDate = item.date ? new Date(item.date).getTime() : now;
+      let status = 'upcoming';
+      if (item.status === 'priced') status = 'listed';
+      else if (item.status === 'withdrawn') status = 'cancelled';
+      else if (item.status === 'filed') status = 'upcoming';
+      else if (ipoDate <= now) status = 'listed';
+      else status = 'upcoming';
+
+      let priceLow = 0;
+      let priceHigh = 0;
+      if (item.price) {
+        const priceStr = String(item.price);
+        const parts = priceStr.split('-').map((s) => parseFloat(s.replace(/[^0-9.]/g, '')));
+        if (parts.length >= 2) {
+          priceLow = parts[0] || 0;
+          priceHigh = parts[1] || 0;
+        } else {
+          priceLow = parts[0] || 0;
+          priceHigh = parts[0] || 0;
+        }
+      }
+
+      const issueSize = item.totalSharesValue ? Math.round(item.totalSharesValue / 1e7) : 0;
+
+      const exchange = String(item.exchange || '').includes('NSE') ? 'NSE'
+        : String(item.exchange || '').includes('BSE') ? 'BSE'
+        : 'NSE';
+
+      return {
+        id: `finnhub-${i}-${item.symbol || i}`,
+        name: item.name || 'Unknown',
+        symbol: item.symbol || '',
+        exchange,
+        priceBandLow: priceLow,
+        priceBandHigh: priceHigh,
+        lotSize: 0,
+        issueSize,
+        issueSizeUnit: 'Cr',
+        openDate: ipoDate,
+        closeDate: ipoDate,
+        allotmentDate: ipoDate,
+        listingDate: ipoDate,
+        status,
+        gmp: 0,
+        subscription: 0,
+        sector: 'Other',
+        companyDescription: `${item.name || ''} — ${item.exchange || 'N/A'}`,
+        minInvestment: priceHigh > 0 ? Math.round(priceHigh * 100) : 0,
+        maxInvestment: priceHigh > 0 ? Math.round(priceHigh * 100) : 0,
+      };
+    });
+
+    if (ipos.length > 0) setCache(cacheKey, ipos);
     res.json(ipos);
   } catch (err) {
     console.error('[API] ipo error:', err.message);
