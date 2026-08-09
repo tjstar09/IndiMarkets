@@ -113,10 +113,10 @@ export function useHeatmap(enabled = true) {
   });
 }
 
-export function useIpoCalendar(exchange = 'NSE', enabled = true) {
+export function useIpoCalendar(enabled = true) {
   return useQuery({
-    queryKey: ['ipoCalendar', exchange],
-    queryFn: () => getIpoCalendar(exchange),
+    queryKey: ['ipoCalendar'],
+    queryFn: getIpoCalendar,
     enabled,
     staleTime: 600_000,
     retry: false,

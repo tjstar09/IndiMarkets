@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import YahooFinance from 'yahoo-finance2';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -14,6 +15,8 @@ const INDIANAPI_BASE = process.env.INDIANAPI_BASE_URL || 'https://stock.indianap
 if (!INDIANAPI_KEY) {
   console.error('[Server] INDIANAPI_KEY not set in .env');
 }
+
+const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 // ============================================
 // INDIANAPI CLIENT
@@ -85,6 +88,20 @@ function extractKeyMetric(keyMetrics, category, keySubstring) {
   return null;
 }
 
+function findMetric(keyMetrics, keySubstring) {
+  if (!keyMetrics) return null;
+  for (const category of Object.keys(keyMetrics)) {
+    const items = keyMetrics[category];
+    if (!Array.isArray(items)) continue;
+    for (const item of items) {
+      if (item.key?.toLowerCase().includes(keySubstring.toLowerCase())) {
+        return parseNum(item.value);
+      }
+    }
+  }
+  return null;
+}
+
 // Global error handler
 process.on('uncaughtException', (err) => {
   console.error('[Server] Uncaught exception:', err.message);
@@ -119,7 +136,7 @@ async function fetchStockQuote(symbol) {
     prevClose: parseNum(data.prevClose) || 0,
     volume: parseNum(data.volume) || 0,
     marketCap: parseNum(data.marketCap) || 0,
-    pe: extractKeyMetric(data.keyMetrics, 'valuation', 'trailingPe') || extractKeyMetric(data.keyMetrics, 'valuation', 'priceToEarnings'),
+    pe: findMetric(data.keyMetrics, 'pperEBasic') || findMetric(data.keyMetrics, 'pperEExcluding'),
     pb: extractKeyMetric(data.keyMetrics, 'valuation', 'priceToBook'),
     week52High: parseNum(data.yearHigh),
     week52Low: parseNum(data.yearLow),
@@ -244,7 +261,7 @@ app.get('/api/stock/fundamentals', async (req, res) => {
       industry: data.industry || 'Unknown',
       description: data.companyProfile?.companyProfile || '',
       marketCap: parseNum(data.marketCap) || 0,
-      pe: extractKeyMetric(km, 'valuation', 'trailingPe') || extractKeyMetric(km, 'valuation', 'priceToEarnings'),
+        pe: findMetric(km, 'pperEBasic') || findMetric(km, 'pperEExcluding'),
       pb: extractKeyMetric(km, 'valuation', 'priceToBook'),
       roe: extractKeyMetric(km, 'mgmtEffectiveness', 'returnOnAverageEquity') || extractKeyMetric(km, 'mgmtEffectiveness', 'returnOnEquity'),
       roce: extractKeyMetric(km, 'mgmtEffectiveness', 'returnOnCapital'),
@@ -305,8 +322,19 @@ app.get('/api/stock/search', async (req, res) => {
 });
 
 // ============================================
-// INDICES — uses /trending + /NSE_most_active (free plan fallback)
+// INDICES — Yahoo Finance (IndianAPI /indices is blocked on free plan)
 // ============================================
+
+const INDEX_SYMBOLS = [
+  { symbol: '^NSEI', name: 'NIFTY 50' },
+  { symbol: '^BSESN', name: 'SENSEX' },
+  { symbol: '^NSEBANK', name: 'NIFTY Bank' },
+  { symbol: '^CNXIT', name: 'NIFTY IT' },
+  { symbol: '^CNXFMCG', name: 'NIFTY FMCG' },
+  { symbol: '^CNXPHARMA', name: 'NIFTY Pharma' },
+  { symbol: '^CNXREALTY', name: 'NIFTY Realty' },
+  { symbol: '^NSEMDCP50', name: 'NIFTY Midcap 100' },
+];
 
 app.get('/api/indices', async (_req, res) => {
   try {
@@ -314,26 +342,30 @@ app.get('/api/indices', async (_req, res) => {
     const cached = getCached(cacheKey, 60_000);
     if (cached) return res.json(cached);
 
-    const trending = await indianapi('/trending');
-    const gainers = trending.trending_stocks?.top_gainers || [];
-    const losers = trending.trending_stocks?.top_losers || [];
+    const results = [];
+    for (const idx of INDEX_SYMBOLS) {
+      try {
+        const quote = await yahooFinance.quote(idx.symbol);
+        results.push({
+          symbol: idx.name,
+          name: idx.name,
+          ltp: quote.regularMarketPrice || 0,
+          change: quote.regularMarketChange || 0,
+          changePercent: quote.regularMarketChangePercent || 0,
+          high: quote.regularMarketDayHigh || 0,
+          low: quote.regularMarketDayLow || 0,
+          open: quote.regularMarketOpen || 0,
+          prevClose: quote.regularMarketPreviousClose || 0,
+          volume: quote.regularMarketVolume || 0,
+        });
+      } catch (e) {
+        console.error(`[API] index fetch failed for ${idx.symbol}:`, e.message);
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
 
-    const topStocks = [...gainers.slice(0, 4), ...losers.slice(0, 4)];
-    const indices = topStocks.map((item) => ({
-      symbol: item.company_name || item.ticker_id,
-      name: item.company_name || item.ticker_id,
-      ltp: parseNum(item.price) || 0,
-      change: parseNum(item.net_change) || 0,
-      changePercent: parseNum(item.percent_change) || 0,
-      high: parseNum(item.high) || 0,
-      low: parseNum(item.low) || 0,
-      open: parseNum(item.open) || 0,
-      prevClose: parseNum(item.close) || 0,
-      volume: parseNum(item.volume) || 0,
-    }));
-
-    if (indices.length > 0) setCache(cacheKey, indices);
-    res.json(indices);
+    if (results.length > 0) setCache(cacheKey, results);
+    res.json(results);
   } catch (err) {
     console.error('[API] indices error:', err.message);
     res.status(200).json([]);
@@ -438,7 +470,7 @@ async function fetchScreenerData() {
         ltp,
         changePercent: parseNum(data.percentChange) || 0,
         volume: parseNum(data.volume) || 0,
-        pe: extractKeyMetric(km, 'valuation', 'trailingPe') || extractKeyMetric(km, 'valuation', 'priceToEarnings'),
+      pe: findMetric(km, 'pperEBasic') || findMetric(km, 'pperEExcluding'),
         pb: extractKeyMetric(km, 'valuation', 'priceToBook'),
         roe: extractKeyMetric(km, 'mgmtEffectiveness', 'returnOnAverageEquity'),
         roce: extractKeyMetric(km, 'mgmtEffectiveness', 'returnOnCapital'),
@@ -614,10 +646,9 @@ app.get('/api/heatmap', async (_req, res) => {
 // IPO — uses /ipo (v1, works on free plan)
 // ============================================
 
-app.get('/api/ipo', async (req, res) => {
+app.get('/api/ipo', async (_req, res) => {
   try {
-    const exchangeFilter = (req.query.exchange || 'NSE').toUpperCase();
-    const cacheKey = `ipo:calendar:${exchangeFilter}`;
+    const cacheKey = 'ipo:calendar';
     const cached = getCached(cacheKey, 600_000);
     if (cached) return res.json(cached);
 
@@ -641,8 +672,6 @@ app.get('/api/ipo', async (req, res) => {
       const priceHigh = parseNum(item.max_price) || parseNum(item.issue_price) || 0;
       const lotSize = parseNum(item.lot_size) || parseNum(item.market_lot) || 0;
 
-      const exchange = String(item.exchange || '').includes('BSE') ? 'BSE' : 'NSE';
-
       const parseDate = (val) => {
         if (!val) return Date.now();
         const d = new Date(val);
@@ -653,7 +682,7 @@ app.get('/api/ipo', async (req, res) => {
         id: `ipo-${i}-${item.symbol || i}`,
         name: item.name || 'Unknown',
         symbol: item.symbol || '',
-        exchange,
+        exchange: 'NSE',
         priceBandLow: priceLow,
         priceBandHigh: priceHigh,
         lotSize,
@@ -673,12 +702,8 @@ app.get('/api/ipo', async (req, res) => {
       };
     });
 
-    const filtered = exchangeFilter === 'ALL'
-      ? ipos
-      : ipos.filter((ipo) => ipo.exchange === exchangeFilter);
-
-    if (filtered.length > 0) setCache(cacheKey, filtered);
-    res.json(filtered);
+    if (ipos.length > 0) setCache(cacheKey, ipos);
+    res.json(ipos);
   } catch (err) {
     console.error('[API] ipo error:', err.message);
     res.status(200).json([]);
