@@ -1,8 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import YahooFinance from 'yahoo-finance2';
-import { parseStringPromise } from 'xml2js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -10,9 +8,61 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
+const INDIANAPI_KEY = process.env.INDIANAPI_KEY;
+const INDIANAPI_BASE = process.env.INDIANAPI_BASE_URL || 'https://stock.indianapi.in';
 
-// Simple in-memory cache to avoid hammering Yahoo
+if (!INDIANAPI_KEY) {
+  console.error('[Server] INDIANAPI_KEY not set in .env — API calls will fail');
+}
+
+// ============================================
+// INDIANAPI CLIENT
+// ============================================
+
+async function indianapi(path, options = {}) {
+  const url = `${INDIANAPI_BASE}${path}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), options.timeout || 15000);
+
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'X-API-Key': INDIANAPI_KEY,
+        'Accept': 'application/json',
+      },
+      ...options,
+    });
+    clearTimeout(timeout);
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`IndianAPI ${res.status}: ${text.slice(0, 200)}`);
+    }
+    return await res.json();
+  } catch (err) {
+    clearTimeout(timeout);
+    throw err;
+  }
+}
+
+async function indianapiPost(path, body, options = {}) {
+  return indianapi(path, {
+    method: 'POST',
+    headers: {
+      'X-API-Key': INDIANAPI_KEY,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    body: JSON.stringify(body),
+    ...options,
+  });
+}
+
+// ============================================
+// CACHE
+// ============================================
+
 const cache = new Map();
 function getCached(key, ttlMs = 60_000) {
   const entry = cache.get(key);
@@ -23,21 +73,27 @@ function setCache(key, data) {
   cache.set(key, { data, ts: Date.now() });
 }
 
-// Sequential fetch with delay to avoid rate limiting
-async function fetchSequentially(items, delayMs = 200) {
-  const results = [];
-  for (const item of items) {
-    try {
-      results.push({ status: 'fulfilled', value: await item() });
-    } catch (err) {
-      results.push({ status: 'rejected', reason: err });
-    }
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
-  }
-  return results;
+// ============================================
+// HELPERS
+// ============================================
+
+function stripNSE(symbol) {
+  return String(symbol || '').replace(/\.(NS|BO)$/i, '').toUpperCase();
 }
 
-// Global error handler — never crash the server
+function parseNum(val) {
+  if (val == null) return null;
+  const n = typeof val === 'string' ? parseFloat(val.replace(/[,₹%]/g, '')) : Number(val);
+  return isNaN(n) ? null : n;
+}
+
+// Map IndianAPI range to our range param
+function mapRange(range) {
+  const map = { '1d': '1m', '5d': '1m', '1mo': '1m', '3mo': '6m', '6mo': '6m', '1y': '1yr', '2y': '3yr', '5y': '5yr', 'max': 'max' };
+  return map[range] || '1yr';
+}
+
+// Global error handler
 process.on('uncaughtException', (err) => {
   console.error('[Server] Uncaught exception (server still running):', err.message);
 });
@@ -54,44 +110,83 @@ app.get('/api/stock/quote', async (req, res) => {
     const { symbol } = req.query;
     if (!symbol) return res.status(400).json({ error: 'symbol required' });
 
-    const ticker = formatSymbol(symbol);
+    const ticker = stripNSE(symbol);
     const cacheKey = `quote:${ticker}`;
     const cached = getCached(cacheKey);
     if (cached) return res.json(cached);
 
-    const result = await yahooFinance.quote(ticker);
-    const formatted = formatQuote(result);
+    const data = await indianapi(`/get_stock_data?stock_name=${encodeURIComponent(ticker)}`);
+
+    const price = data.currentPrice || data.current_price || {};
+    const formatted = {
+      symbol: ticker,
+      name: data.companyName || data.company_name || ticker,
+      exchange: price.NSE != null ? 'NSE' : 'BSE',
+      ltp: parseNum(price.NSE) || parseNum(price.BSE) || 0,
+      change: parseNum(data.percentChange) != null ? parseNum(data.percentChange) : 0,
+      changePercent: parseNum(data.percentChange) || 0,
+      open: parseNum(data.open) || 0,
+      high: parseNum(data.high) || 0,
+      low: parseNum(data.low) || 0,
+      prevClose: parseNum(data.prevClose) || parseNum(data.previousClose) || 0,
+      volume: parseNum(data.volume) || 0,
+      marketCap: parseNum(data.marketCap) || parseNum(data.market_cap) || 0,
+      pe: parseNum(data.pe) || parseNum(data.PE) || null,
+      pb: parseNum(data.pb) || parseNum(data.PB) || null,
+      week52High: parseNum(data.yearHigh) || parseNum(data.year_high) || parseNum(data['52WeekHigh']),
+      week52Low: parseNum(data.yearLow) || parseNum(data.year_low) || parseNum(data['52WeekLow']),
+      dividendYield: parseNum(data.dividendYield) || parseNum(data.dividend_yield) || null,
+      beta: parseNum(data.beta) || null,
+    };
+
     setCache(cacheKey, formatted);
     res.json(formatted);
   } catch (err) {
-    // Return 200 with empty object so frontend falls back to mock
     console.error('[API] quote error:', err.message);
     res.status(200).json({ error: err.message });
   }
 });
 
-// Batch quotes — fetch sequentially with delay to avoid rate limiting
 app.get('/api/stock/quotes', async (req, res) => {
   try {
     const { symbols } = req.query;
     if (!symbols) return res.status(400).json({ error: 'symbols required' });
 
-    const symbolList = String(symbols).split(',').map(formatSymbol);
-
-    // Check cache first
+    const symbolList = String(symbols).split(',').map(stripNSE);
     const cacheKey = `quotes:${symbolList.sort().join(',')}`;
     const cached = getCached(cacheKey, 60_000);
     if (cached) return res.json(cached);
 
-    // Fetch sequentially with 150ms delay between requests
-    const results = await fetchSequentially(
-      symbolList.map((s) => () => yahooFinance.quote(s)),
-      150
-    );
+    const stockSymbols = symbolList.map((s) => s.toUpperCase());
+    const data = await indianapiPost('/nse_stock_batch_live_price', { stock_symbols: stockSymbols });
 
-    const quotes = results
-      .filter((r) => r.status === 'fulfilled')
-      .map((r) => formatQuote(r.value));
+    const quotes = [];
+    for (const sym of symbolList) {
+      const upper = sym.toUpperCase();
+      const item = data[upper] || data[sym] || null;
+      if (!item) continue;
+
+      quotes.push({
+        symbol: upper,
+        name: item.company_name || item.companyName || upper,
+        exchange: 'NSE',
+        ltp: parseNum(item.ltp) || parseNum(item.last_price) || 0,
+        change: parseNum(item.net_change) || parseNum(item.percent_change) || 0,
+        changePercent: parseNum(item.percent_change) || 0,
+        open: parseNum(item.open) || 0,
+        high: parseNum(item.high) || 0,
+        low: parseNum(item.low) || 0,
+        prevClose: parseNum(item.close) || parseNum(item.prev_close) || 0,
+        volume: parseNum(item.volume) || 0,
+        marketCap: parseNum(item.market_cap) || 0,
+        pe: parseNum(item.pe) || null,
+        pb: parseNum(item.pb) || null,
+        week52High: parseNum(item.year_high) || parseNum(item['52_week_high']),
+        week52Low: parseNum(item.year_low) || parseNum(item['52_week_low']),
+        dividendYield: parseNum(item.dividend_yield) || null,
+        beta: parseNum(item.beta) || null,
+      });
+    }
 
     setCache(cacheKey, quotes);
     res.json(quotes);
@@ -110,31 +205,39 @@ app.get('/api/stock/history', async (req, res) => {
     const { symbol, interval = '1d', range = '1y' } = req.query;
     if (!symbol) return res.status(400).json({ error: 'symbol required' });
 
-    const ticker = formatSymbol(symbol);
-    const cacheKey = `history:${ticker}:${interval}:${range}`;
-    const cached = getCached(cacheKey, 300_000); // 5 min cache for history
+    const ticker = stripNSE(symbol);
+    const period = mapRange(range);
+    const cacheKey = `history:${ticker}:${period}`;
+    const cached = getCached(cacheKey, 300_000);
     if (cached) return res.json(cached);
 
-    const period1 = getPeriod1(String(range || '1y'));
-    const result = await yahooFinance.chart(ticker, {
-      period1,
-      interval: String(interval || '1d'),
-    });
+    const data = await indianapi(`/historical_data?stock_name=${encodeURIComponent(ticker)}&period=${period}`);
 
-    const candles = result.quotes
-      .filter((q) => q.open != null && q.high != null && q.low != null && q.close != null)
-      .map((q) => ({
-        time: q.date instanceof Date ? q.date.getTime() / 1000 : q.date,
-        open: q.open,
-        high: q.high,
-        low: q.low,
-        close: q.close,
-        volume: q.volume,
-      }));
+    let candles = [];
+    if (data.datasets && data.datasets.length > 0) {
+      const priceSet = data.datasets.find((d) => d.metric === 'Price') || data.datasets[0];
+      if (priceSet && priceSet.values) {
+        candles = priceSet.values
+          .filter((v) => v && v[0] && v[1] != null)
+          .map((v) => {
+            const date = new Date(v[0]);
+            const close = parseNum(v[1]);
+            return {
+              time: Math.floor(date.getTime() / 1000),
+              open: close,
+              high: close,
+              low: close,
+              close: close || 0,
+              volume: 0,
+            };
+          });
+      }
+    }
 
-    const data = { candles, meta: result.meta };
-    setCache(cacheKey, data);
-    res.json(data);
+    const meta = { symbol: ticker, period };
+    const result = { candles, meta };
+    setCache(cacheKey, result);
+    res.json(result);
   } catch (err) {
     console.error('[API] history error:', err.message);
     res.status(200).json({ candles: [], meta: {} });
@@ -150,43 +253,50 @@ app.get('/api/stock/fundamentals', async (req, res) => {
     const { symbol } = req.query;
     if (!symbol) return res.status(400).json({ error: 'symbol required' });
 
-    const ticker = formatSymbol(symbol);
+    const ticker = stripNSE(symbol);
     const cacheKey = `fundamentals:${ticker}`;
-    const cached = getCached(cacheKey, 600_000); // 10 min cache
+    const cached = getCached(cacheKey, 600_000);
     if (cached) return res.json(cached);
 
-    const [quote, summary] = await Promise.all([
-      yahooFinance.quote(ticker),
-      yahooFinance.quoteSummary(ticker, {
-        modules: ['defaultKeyStatistics', 'financialData', 'summaryDetail', 'assetProfile'],
-      }),
-    ]);
+    const data = await indianapi(`/stock?name=${encodeURIComponent(ticker)}`);
 
-    const data = {
-      symbol: quote.symbol,
-      name: quote.shortName || quote.longName,
-      sector: summary.assetProfile?.sector,
-      industry: summary.assetProfile?.industry,
-      description: summary.assetProfile?.longBusinessSummary,
-      marketCap: quote.marketCap,
-      pe: quote.trailingPE,
-      pb: summary.summaryDetail?.priceToBook,
-      roe: summary.defaultKeyStatistics?.returnOnEquity,
-      roce: summary.defaultKeyStatistics?.returnOnCapital,
-      dividendYield: summary.summaryDetail?.dividendYield,
-      debtToEquity: summary.defaultKeyStatistics?.debtToEquity,
-      eps: summary.defaultKeyStatistics?.trailingEps,
-      bookValue: summary.defaultKeyStatistics?.bookValue,
-      priceToSales: summary.defaultKeyStatistics?.priceToSalesTrailing12Months,
-      pegRatio: summary.defaultKeyStatistics?.pegRatio,
-      week52High: summary.summaryDetail?.fiftyTwoWeekHigh,
-      week52Low: summary.summaryDetail?.fiftyTwoWeekLow,
-      avgVolume: summary.summaryDetail?.averageVolume,
-      beta: summary.summaryDetail?.beta,
-      payoutRatio: summary.defaultKeyStatistics?.payoutRatio,
+    const price = data.currentPrice || {};
+    const financials = data.financials || {};
+    const keyMetrics = data.keyMetrics || {};
+    const profile = data.companyProfile || {};
+
+    const data2 = {
+      symbol: ticker,
+      name: data.companyName || ticker,
+      sector: profile.sector || data.industry || 'Unknown',
+      industry: profile.industry || data.industry || 'Unknown',
+      description: profile.companyProfile || profile.description || '',
+      marketCap: parseNum(data.marketCap) || parseNum(data.market_cap) || 0,
+      pe: parseNum(data.pe) || parseNum(keyMetrics.PE) || null,
+      pb: parseNum(data.pb) || parseNum(keyMetrics.PB) || null,
+      roe: parseNum(keyMetrics.ROE) || parseNum(data.roe) || null,
+      roce: parseNum(keyMetrics.ROCE) || parseNum(data.roce) || null,
+      dividendYield: parseNum(data.dividendYield) || parseNum(keyMetrics.dividendYield) || null,
+      debtToEquity: parseNum(keyMetrics.debtToEquity) || parseNum(data.debtToEquity) || null,
+      revenue: parseNum(financials.revenue) || null,
+      profit: parseNum(financials.netProfit) || parseNum(financials.net_profit) || null,
+      eps: parseNum(data.eps) || parseNum(keyMetrics.EPS) || null,
+      bookValue: parseNum(data.bookValue) || parseNum(keyMetrics.bookValue) || null,
+      priceToSales: parseNum(keyMetrics.priceToSales) || parseNum(data.priceToSales) || null,
+      enterpriseValue: parseNum(keyMetrics.enterpriseValue) || null,
+      pegRatio: parseNum(keyMetrics.pegRatio) || null,
+      week52High: parseNum(data.yearHigh) || parseNum(data.year_high) || parseNum(data['52WeekHigh']),
+      week52Low: parseNum(data.yearLow) || parseNum(data.year_low) || parseNum(data['52WeekLow']),
+      avgVolume: parseNum(data.avgVolume) || parseNum(data.averageVolume) || null,
+      beta: parseNum(data.beta) || null,
+      exDividendDate: null,
+      payoutRatio: parseNum(keyMetrics.payoutRatio) || null,
+      freeCashflow: parseNum(keyMetrics.freeCashFlow) || null,
+      operatingCashflow: parseNum(keyMetrics.operatingCashFlow) || null,
     };
-    setCache(cacheKey, data);
-    res.json(data);
+
+    setCache(cacheKey, data2);
+    res.json(data2);
   } catch (err) {
     console.error('[API] fundamentals error:', err.message);
     res.status(200).json({ error: err.message });
@@ -206,31 +316,17 @@ app.get('/api/stock/search', async (req, res) => {
     const cached = getCached(cacheKey, 300_000);
     if (cached) return res.json(cached);
 
-    const result = await yahooFinance.search(String(q), { quotesCount: 10 });
+    const data = await indianapi(`/industry_search?query=${encodeURIComponent(q)}`);
 
-    const results = result.quotes
-      .filter((q) => q.exchange === 'NSI' || q.exchange === 'NSE')
-      .map((q) => ({
-        symbol: q.symbol,
-        name: q.shortname || q.longname,
-        exchange: 'NSE',
-        type: q.quoteType,
-      }));
+    const results = (Array.isArray(data) ? data : []).slice(0, 10).map((item) => ({
+      symbol: item.exchangeCodeNsi || item.nseRic?.replace('.NS', '') || item.commonName,
+      name: item.commonName || item.schemeName || '',
+      exchange: 'NSE',
+      type: item.stockType || 'Equity',
+    }));
 
-    const data = results.length > 0
-      ? results
-      : result.quotes
-          .filter((q) => q.exchange === 'NSI' || q.exchange === 'NSE')
-          .slice(0, 10)
-          .map((q) => ({
-            symbol: q.symbol,
-            name: q.shortname || q.longname,
-            exchange: 'NSE',
-            type: q.quoteType,
-          }));
-
-    setCache(cacheKey, data);
-    res.json(data);
+    setCache(cacheKey, results);
+    res.json(results);
   } catch (err) {
     console.error('[API] search error:', err.message);
     res.status(200).json([]);
@@ -241,42 +337,35 @@ app.get('/api/stock/search', async (req, res) => {
 // INDICES
 // ============================================
 
-const DEFAULT_INDICES = [
-  { symbol: '^NSEI', name: 'NIFTY 50' },
-  { symbol: '^BSESN', name: 'SENSEX' },
-  { symbol: '^NSEBANK', name: 'NIFTY Bank' },
-  { symbol: '^CNXIT', name: 'NIFTY IT' },
-];
-
 app.get('/api/indices', async (_req, res) => {
   try {
     const cacheKey = 'indices';
     const cached = getCached(cacheKey, 60_000);
     if (cached) return res.json(cached);
 
-    // Fetch sequentially with delay
-    const results = await fetchSequentially(
-      DEFAULT_INDICES.map((idx) => async () => {
-        const quote = await yahooFinance.quote(idx.symbol);
-        return {
-          symbol: idx.name,
-          name: idx.name,
-          ltp: quote.regularMarketPrice,
-          change: quote.regularMarketChange,
-          changePercent: quote.regularMarketChangePercent,
-          high: quote.regularMarketDayHigh,
-          low: quote.regularMarketDayLow,
-          open: quote.regularMarketOpen,
-          prevClose: quote.regularMarketPreviousClose,
-          volume: quote.regularMarketVolume,
-        };
-      }),
-      200
-    );
+    const data = await indianapi('/indices');
 
-    const indices = results
-      .filter((r) => r.status === 'fulfilled')
-      .map((r) => r.value);
+    const indices = [];
+    const items = data.indices || data || [];
+    const arr = Array.isArray(items) ? items : [];
+
+    for (const item of arr) {
+      const name = item.name || item.index || item.indexName || '';
+      if (!name) continue;
+
+      indices.push({
+        symbol: name,
+        name,
+        ltp: parseNum(item.last) || parseNum(item.ltp) || parseNum(item.currentValue) || 0,
+        change: parseNum(item.percentChange) || parseNum(item.change) || 0,
+        changePercent: parseNum(item.percentChange) || 0,
+        high: parseNum(item.high) || 0,
+        low: parseNum(item.low) || 0,
+        open: parseNum(item.open) || 0,
+        prevClose: parseNum(item.prevClose) || parseNum(item.previousClose) || 0,
+        volume: parseNum(item.volume) || 0,
+      });
+    }
 
     if (indices.length > 0) setCache(cacheKey, indices);
     res.json(indices);
@@ -287,156 +376,62 @@ app.get('/api/indices', async (_req, res) => {
 });
 
 // ============================================
-// NEWS — Multi-source RSS aggregation
+// NEWS — IndianAPI
 // ============================================
 
-const RSS_FEEDS = [
-  { name: 'CNBC-TV18', url: 'https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml', category: 'markets' },
-  { name: 'Economic Times', url: 'https://economictimes.indiatimes.com/rssfeeds/13352306.cms', category: 'markets' },
-  { name: 'LiveMint', url: 'https://www.livemint.com/rss/markets', category: 'markets' },
-  { name: 'MoneyControl', url: 'https://www.moneycontrol.com/rss/mc_topnews.xml', category: 'markets' },
-  { name: 'Business Standard', url: 'https://www.business-standard.com/rss/markets-702.rss', category: 'markets' },
-  { name: 'NDTV Profit', url: 'https://feeds.feedburner.com/ndtvprofit-market', category: 'markets' },
-];
-
-async function fetchRSSFeed(feed) {
+app.get('/api/news', async (req, res) => {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-
-    const res = await fetch(feed.url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'Accept': 'application/rss+xml, application/xml, text/xml',
-      },
-    });
-    clearTimeout(timeout);
-
-    if (!res.ok) return [];
-
-    const xml = await res.text();
-    const parsed = await parseStringPromise(xml, { explicitArray: false });
-
-    const channel = parsed?.rss?.channel || parsed?.feed;
-    if (!channel) return [];
-
-    let items = channel.item || channel.entry || [];
-    if (!Array.isArray(items)) items = [items];
-
-    return items.slice(0, 15).map((item) => {
-      // RSS 2.0 uses <title>, <description>, <link>, <pubDate>
-      // Atom uses <title>, <summary>, <link rel="alternate" href="...">, <published>
-      const title = typeof item.title === 'object' ? item.title._ : item.title || '';
-      const description = item.description || item.summary || item['content:encoded'] || '';
-      const link = typeof item.link === 'object'
-        ? (item.link.$?.href || item.link.href || '')
-        : (item.link || item.guid || '');
-      const pubDate = item.pubDate || item.published || item['dc:date'] || '';
-
-      // Strip HTML tags from description
-      const cleanDesc = String(description).replace(/<[^>]+>/g, '').trim().slice(0, 300);
-
-      // Extract image from media:content or enclosure
-      let imageUrl = '';
-      if (item['media:content']?.$?.url) {
-        imageUrl = item['media:content'].$.url;
-      } else if (item.enclosure?.$.url) {
-        imageUrl = item.enclosure.$.url;
-      } else {
-        const imgMatch = String(description).match(/<img[^>]+src="([^"]+)"/);
-        if (imgMatch) imageUrl = imgMatch[1];
-      }
-
-      const publishedAt = pubDate ? new Date(pubDate).getTime() : Date.now();
-
-      return {
-        title: title.trim(),
-        description: cleanDesc,
-        url: link,
-        imageUrl,
-        source: feed.name,
-        publishedAt,
-        category: feed.category,
-      };
-    }).filter((a) => a.title && a.url);
-  } catch (err) {
-    console.error(`[RSS] ${feed.name} fetch failed:`, err.message);
-    return [];
-  }
-}
-
-app.get('/api/news', async (_req, res) => {
-  try {
-    const cacheKey = 'news:rss';
+    const cacheKey = 'news:indianapi';
     const cached = getCached(cacheKey, 300_000);
     if (cached) return res.json(cached);
 
-    // Fetch all feeds in parallel
-    const feedResults = await Promise.allSettled(
-      RSS_FEEDS.map((feed) => fetchRSSFeed(feed))
-    );
+    const data = await indianapi('/news?size=50');
 
-    let articles = [];
-    for (const result of feedResults) {
-      if (result.status === 'fulfilled') {
-        articles.push(...result.value);
-      }
-    }
-
-    // Deduplicate by similar titles (fuzzy match after stripping punctuation/case)
-    const seen = new Set();
-    articles = articles.filter((a) => {
-      const key = a.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-
-    // Sort by date, newest first
-    articles.sort((a, b) => b.publishedAt - a.publishedAt);
-
-    // Normalize to frontend format
-    const normalized = articles.map((a, i) => ({
-      id: `rss-${i}-${Date.now()}`,
-      title: a.title,
-      description: a.description,
-      content: '',
-      url: a.url,
-      imageUrl: a.imageUrl || undefined,
-      source: a.source,
-      publishedAt: a.publishedAt,
-      category: a.category,
-      symbols: extractSymbols(a.title + ' ' + a.description),
+    const articles = (data.articles || data || []).map((item, i) => ({
+      id: `news-${i}-${Date.now()}`,
+      title: item.title || '',
+      description: item.summary || item.description || '',
+      content: item.content || '',
+      url: item.url || item.link || '',
+      imageUrl: item.imageUrl || item.image || undefined,
+      source: item.source || item.publisher || 'Unknown',
+      publishedAt: item.publishedAt ? new Date(item.publishedAt).getTime() : Date.now(),
+      category: 'markets',
+      symbols: [],
       sentiment: 'NEUTRAL',
       sentimentScore: 0,
       language: 'en',
     }));
 
-    if (normalized.length > 0) setCache(cacheKey, normalized);
-    res.json(normalized);
+    if (articles.length > 0) setCache(cacheKey, articles);
+    res.json(articles);
   } catch (err) {
     console.error('[API] news error:', err.message);
     res.status(200).json([]);
   }
 });
 
-// Extract stock symbols from text (NSE tickers are uppercase 2-10 chars)
-function extractSymbols(text) {
-  const matches = text.match(/\b[A-Z]{2,10}\b/g) || [];
-  const known = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'HINDUNILVR', 'ITC',
-    'SBIN', 'BHARTIARTL', 'KOTAKBANK', 'LT', 'AXISBANK', 'WIPRO', 'ASIANPAINT',
-    'MARUTI', 'HCLTECH', 'SUNPHARMA', 'TATAMOTORS', 'TATASTEEL', 'BAJFINANCE',
-    'BAJAJFINSV', 'NTPC', 'POWERGRID', 'ONGC', 'TITAN', 'ULTRACEMCO', 'NESTLEIND',
-    'TECHM', 'ADANIENT', 'ADANIPORTS', 'JSWSTEEL', 'TATACONSUM', 'HDFCLIFE',
-    'SBILIFE', 'DIVISLAB', 'DRREDDY', 'CIPLA', 'BRITANNIA', 'EICHERMOT', 'HEROMOTOCO',
-    'BAJAJ-AUTO', 'COALINDIA', 'GRASIM', 'HINDALCO', 'INDUSINDBK', 'BPCL', 'IOC',
-    'CoalIndia', 'GAIL', 'NIFTY', 'SENSEX', 'NIFTY50'];
-  return [...new Set(matches.filter((m) => known.includes(m)))].slice(0, 5);
-}
+// ============================================
+// TRENDING (top gainers/losers)
+// ============================================
+
+app.get('/api/trending', async (_req, res) => {
+  try {
+    const cacheKey = 'trending';
+    const cached = getCached(cacheKey, 60_000);
+    if (cached) return res.json(cached);
+
+    const data = await indianapi('/trending');
+    setCache(cacheKey, data);
+    res.json(data);
+  } catch (err) {
+    console.error('[API] trending error:', err.message);
+    res.status(200).json({ trending_stocks: { top_gainers: [], top_losers: [] } });
+  }
+});
 
 // ============================================
-// SCREENER
+// SCREENER — uses industry_search + batch prices
 // ============================================
 
 const SCREENER_UNIVERSE = [
@@ -452,137 +447,60 @@ const SCREENER_UNIVERSE = [
 
 async function fetchScreenerData() {
   const cacheKey = 'screener:data';
-  const cached = getCached(cacheKey, 600_000); // 10 min cache
+  const cached = getCached(cacheKey, 600_000);
   if (cached) return cached;
 
-  const symbols = SCREENER_UNIVERSE.map(formatSymbol);
+  const batchData = await indianapiPost('/nse_stock_batch_live_price', { stock_symbols: SCREENER_UNIVERSE });
 
-  // Fetch quotes sequentially
-  const quoteResults = await fetchSequentially(
-    symbols.map((s) => () => yahooFinance.quote(s)),
-    150
-  );
-
-  const quotes = {};
-  for (const r of quoteResults) {
-    if (r.status === 'fulfilled' && r.value) {
-      const q = r.value;
-      quotes[q.symbol] = {
-        symbol: q.symbol?.replace('.NS', ''),
-        name: q.shortName || q.longName || q.symbol?.replace('.NS', ''),
-        exchange: q.exchange === 'NSI' || q.exchange === 'NSE' ? 'NSE' : 'BSE',
-        ltp: q.regularMarketPrice,
-        changePercent: q.regularMarketChangePercent,
-        volume: q.regularMarketVolume,
-        marketCap: q.marketCap,
-        pe: q.trailingPE,
-        pb: q.priceToBook,
-        week52High: q.fiftyTwoWeekHigh,
-        week52Low: q.fiftyTwoWeekLow,
-        dividendYield: q.dividendYield,
-        avgVolume: q.averageDailyVolume3Month || q.regularMarketVolume,
-      };
-    }
-  }
-
-  // Fetch fundamentals for stocks that have quotes
-  const fetchedSymbols = Object.keys(quotes);
-  const fundResults = await fetchSequentially(
-    fetchedSymbols.map((s) => () =>
-      yahooFinance.quoteSummary(`${s}.NS`, {
-        modules: ['defaultKeyStatistics', 'financialData', 'summaryDetail', 'assetProfile'],
-      })
-    ),
-    150
-  );
-
-  const fundamentals = {};
-  for (let i = 0; i < fetchedSymbols.length; i++) {
-    const r = fundResults[i];
-    if (r.status === 'fulfilled' && r.value) {
-      const f = r.value;
-      fundamentals[fetchedSymbols[i]] = {
-        sector: f.assetProfile?.sector || 'Unknown',
-        industry: f.assetProfile?.industry || 'Unknown',
-        roe: f.defaultKeyStatistics?.returnOnEquity != null
-          ? f.defaultKeyStatistics.returnOnEquity * 100
-          : null,
-        roce: f.defaultKeyStatistics?.returnOnCapital != null
-          ? f.defaultKeyStatistics.returnOnCapital * 100
-          : null,
-        debtEquity: f.defaultKeyStatistics?.debtToEquity != null
-          ? f.defaultKeyStatistics.debtToEquity / 100
-          : null,
-        profitMargin: f.financialData?.profitMargins != null
-          ? f.financialData.profitMargins * 100
-          : null,
-        operatingMargin: f.financialData?.operatingMargins != null
-          ? f.financialData.operatingMargins * 100
-          : null,
-        revenueGrowthYoy: f.financialData?.revenueGrowth != null
-          ? f.financialData.revenueGrowth * 100
-          : null,
-        profitGrowthYoy: f.financialData?.earningsGrowth != null
-          ? f.financialData.earningsGrowth * 100
-          : null,
-        currentRatio: f.financialData?.currentRatio,
-        interestCoverage: f.defaultKeyStatistics?.interestCoverage,
-        payoutRatio: f.summaryDetail?.payoutRatio != null
-          ? f.summaryDetail.payoutRatio * 100
-          : null,
-        ps: f.defaultKeyStatistics?.priceToSalesTrailing12Months,
-        evEbitda: f.defaultKeyStatistics?.enterpriseToEbitda,
-      };
-    }
-  }
-
-  // Merge into ScreenerResult format
   const results = [];
-  for (const sym of fetchedSymbols) {
-    const q = quotes[sym];
-    const f = fundamentals[sym] || {};
-    if (!q || !q.ltp) continue;
+  for (const sym of SCREENER_UNIVERSE) {
+    const item = batchData[sym] || null;
+    if (!item) continue;
 
-    const fromHigh = q.week52High ? ((q.week52High - q.ltp) / q.week52High) * 100 : null;
-    const fromLow = q.week52Low ? ((q.ltp - q.week52Low) / q.week52Low) * 100 : null;
-    const volumeRatio = q.avgVolume && q.avgVolume > 0 ? q.volume / q.avgVolume : null;
+    const ltp = parseNum(item.ltp) || parseNum(item.last_price) || 0;
+    if (!ltp) continue;
+
+    const week52High = parseNum(item.year_high) || parseNum(item['52_week_high']);
+    const week52Low = parseNum(item.year_low) || parseNum(item['52_week_low']);
+    const fromHigh = week52High ? ((week52High - ltp) / week52High) * 100 : null;
+    const fromLow = week52Low ? ((ltp - week52Low) / week52Low) * 100 : null;
 
     results.push({
-      symbol: q.symbol,
-      name: q.name,
-      exchange: q.exchange,
-      sector: f.sector || 'Unknown',
-      industry: f.industry || 'Unknown',
-      marketCap: q.marketCap ? Math.round(q.marketCap / 1e7) : 0, // Convert to crores
-      ltp: q.ltp,
-      changePercent: q.changePercent || 0,
-      volume: q.volume || 0,
-      pe: q.pe,
-      pb: q.pb,
-      roe: f.roe,
-      roce: f.roce,
-      debtEquity: f.debtEquity,
-      revenueGrowthYoy: f.revenueGrowthYoy,
-      profitGrowthYoy: f.profitGrowthYoy,
-      dividendYield: q.dividendYield ? q.dividendYield * 100 : 0,
-      rsi: null, // Not available from Yahoo Finance
+      symbol: sym,
+      name: item.company_name || item.companyName || sym,
+      exchange: 'NSE',
+      sector: item.sector || item.industry || 'Unknown',
+      industry: item.industry || item.sector || 'Unknown',
+      marketCap: parseNum(item.market_cap) ? Math.round(parseNum(item.market_cap) / 1e7) : 0,
+      ltp,
+      changePercent: parseNum(item.percent_change) || 0,
+      volume: parseNum(item.volume) || 0,
+      pe: parseNum(item.pe) || null,
+      pb: parseNum(item.pb) || null,
+      roe: parseNum(item.roe) || null,
+      roce: parseNum(item.roce) || null,
+      debtEquity: parseNum(item.debtToEquity) || null,
+      revenueGrowthYoy: parseNum(item.revenueGrowth) || null,
+      profitGrowthYoy: parseNum(item.profitGrowth) || null,
+      dividendYield: parseNum(item.dividend_yield) || 0,
+      rsi: parseNum(item.rsi) || null,
       macdSignal: null,
-      ps: f.ps,
-      evEbitda: f.evEbitda,
-      profitMargin: f.profitMargin,
-      operatingMargin: f.operatingMargin,
-      currentRatio: f.currentRatio,
-      interestCoverage: f.interestCoverage,
-      payoutRatio: f.payoutRatio,
-      week52High: q.week52High,
-      week52Low: q.week52Low,
+      ps: parseNum(item.priceToSales) || null,
+      evEbitda: parseNum(item.evEbitda) || null,
+      profitMargin: parseNum(item.profitMargin) || null,
+      operatingMargin: parseNum(item.operatingMargin) || null,
+      currentRatio: parseNum(item.currentRatio) || null,
+      interestCoverage: parseNum(item.interestCoverage) || null,
+      payoutRatio: parseNum(item.payoutRatio) || null,
+      week52High,
+      week52Low,
       from52wHigh: fromHigh,
       from52wLow: fromLow,
-      volumeRatio: volumeRatio,
+      volumeRatio: null,
       near52wHigh: fromHigh != null && fromHigh <= 5,
       near52wLow: fromLow != null && fromLow <= 5,
-      aboveSma50: null, // Not computed from Yahoo
-      aboveSma200: null,
+      aboveSma50: parseNum(item.shortTermTrends)?.includes?.('Bullish') ? true : null,
+      aboveSma200: parseNum(item.longTermTrends)?.includes?.('Bullish') ? true : null,
       matches: [],
       score: 0,
     });
@@ -595,11 +513,8 @@ async function fetchScreenerData() {
 function applyScreenerFilters(data, filters) {
   let filtered = data;
 
-  // Market Cap (stored in crores)
   if (filters.marketCapMin != null) filtered = filtered.filter((s) => s.marketCap >= filters.marketCapMin);
   if (filters.marketCapMax != null) filtered = filtered.filter((s) => s.marketCap <= filters.marketCapMax);
-
-  // Valuation
   if (filters.peMin != null) filtered = filtered.filter((s) => s.pe != null && s.pe >= filters.peMin);
   if (filters.peMax != null) filtered = filtered.filter((s) => s.pe != null && s.pe <= filters.peMax);
   if (filters.pbMin != null) filtered = filtered.filter((s) => s.pb != null && s.pb >= filters.pbMin);
@@ -608,8 +523,6 @@ function applyScreenerFilters(data, filters) {
   if (filters.psMax != null) filtered = filtered.filter((s) => s.ps != null && s.ps <= filters.psMax);
   if (filters.evEbitdaMin != null) filtered = filtered.filter((s) => s.evEbitda != null && s.evEbitda >= filters.evEbitdaMin);
   if (filters.evEbitdaMax != null) filtered = filtered.filter((s) => s.evEbitda != null && s.evEbitda <= filters.evEbitdaMax);
-
-  // Profitability
   if (filters.roeMin != null) filtered = filtered.filter((s) => s.roe != null && s.roe >= filters.roeMin);
   if (filters.roeMax != null) filtered = filtered.filter((s) => s.roe != null && s.roe <= filters.roeMax);
   if (filters.roceMin != null) filtered = filtered.filter((s) => s.roce != null && s.roce >= filters.roceMin);
@@ -618,35 +531,25 @@ function applyScreenerFilters(data, filters) {
   if (filters.profitMarginMax != null) filtered = filtered.filter((s) => s.profitMargin != null && s.profitMargin <= filters.profitMarginMax);
   if (filters.operatingMarginMin != null) filtered = filtered.filter((s) => s.operatingMargin != null && s.operatingMargin >= filters.operatingMarginMin);
   if (filters.operatingMarginMax != null) filtered = filtered.filter((s) => s.operatingMargin != null && s.operatingMargin <= filters.operatingMarginMax);
-
-  // Growth
   if (filters.revenueGrowthYoyMin != null) filtered = filtered.filter((s) => s.revenueGrowthYoy != null && s.revenueGrowthYoy >= filters.revenueGrowthYoyMin);
   if (filters.revenueGrowthYoyMax != null) filtered = filtered.filter((s) => s.revenueGrowthYoy != null && s.revenueGrowthYoy <= filters.revenueGrowthYoyMax);
   if (filters.profitGrowthYoyMin != null) filtered = filtered.filter((s) => s.profitGrowthYoy != null && s.profitGrowthYoy >= filters.profitGrowthYoyMin);
   if (filters.profitGrowthYoyMax != null) filtered = filtered.filter((s) => s.profitGrowthYoy != null && s.profitGrowthYoy <= filters.profitGrowthYoyMax);
-
-  // Financial Health
   if (filters.debtEquityMin != null) filtered = filtered.filter((s) => s.debtEquity != null && s.debtEquity >= filters.debtEquityMin);
   if (filters.debtEquityMax != null) filtered = filtered.filter((s) => s.debtEquity != null && s.debtEquity <= filters.debtEquityMax);
   if (filters.currentRatioMin != null) filtered = filtered.filter((s) => s.currentRatio != null && s.currentRatio >= filters.currentRatioMin);
   if (filters.currentRatioMax != null) filtered = filtered.filter((s) => s.currentRatio != null && s.currentRatio <= filters.currentRatioMax);
   if (filters.interestCoverageMin != null) filtered = filtered.filter((s) => s.interestCoverage != null && s.interestCoverage >= filters.interestCoverageMin);
-
-  // Dividends
   if (filters.dividendYieldMin != null) filtered = filtered.filter((s) => s.dividendYield >= filters.dividendYieldMin);
   if (filters.dividendYieldMax != null) filtered = filtered.filter((s) => s.dividendYield <= filters.dividendYieldMax);
   if (filters.payoutRatioMin != null) filtered = filtered.filter((s) => s.payoutRatio != null && s.payoutRatio >= filters.payoutRatioMin);
   if (filters.payoutRatioMax != null) filtered = filtered.filter((s) => s.payoutRatio != null && s.payoutRatio <= filters.payoutRatioMax);
-
-  // 52-Week Range
   if (filters.near52wHigh) filtered = filtered.filter((s) => s.near52wHigh);
   if (filters.near52wLow) filtered = filtered.filter((s) => s.near52wLow);
   if (filters.from52wHighMin != null) filtered = filtered.filter((s) => s.from52wHigh != null && s.from52wHigh >= filters.from52wHighMin);
   if (filters.from52wHighMax != null) filtered = filtered.filter((s) => s.from52wHigh != null && s.from52wHigh <= filters.from52wHighMax);
   if (filters.from52wLowMin != null) filtered = filtered.filter((s) => s.from52wLow != null && s.from52wLow >= filters.from52wLowMin);
   if (filters.from52wLowMax != null) filtered = filtered.filter((s) => s.from52wLow != null && s.from52wLow <= filters.from52wLowMax);
-
-  // Technical
   if (filters.macdSignal) filtered = filtered.filter((s) => s.macdSignal === filters.macdSignal);
   if (filters.bbPosition) filtered = filtered.filter((s) => s.bbPosition === filters.bbPosition);
   if (filters.volumeRatioMin != null) filtered = filtered.filter((s) => s.volumeRatio != null && s.volumeRatio >= filters.volumeRatioMin);
@@ -654,17 +557,9 @@ function applyScreenerFilters(data, filters) {
   if (filters.belowSma50 === true) filtered = filtered.filter((s) => s.aboveSma50 === false);
   if (filters.aboveSma200 === true) filtered = filtered.filter((s) => s.aboveSma200 === true);
   if (filters.belowSma200 === true) filtered = filtered.filter((s) => s.aboveSma200 === false);
-
-  // Classification
-  if (filters.sectors && filters.sectors.length > 0) {
-    filtered = filtered.filter((s) => filters.sectors.includes(s.sector));
-  }
-  if (filters.exchanges && filters.exchanges.length > 0) {
-    filtered = filtered.filter((s) => filters.exchanges.includes(s.exchange));
-  }
-  if (filters.industries && filters.industries.length > 0) {
-    filtered = filtered.filter((s) => filters.industries.includes(s.industry));
-  }
+  if (filters.sectors && filters.sectors.length > 0) filtered = filtered.filter((s) => filters.sectors.includes(s.sector));
+  if (filters.exchanges && filters.exchanges.length > 0) filtered = filtered.filter((s) => filters.exchanges.includes(s.exchange));
+  if (filters.industries && filters.industries.length > 0) filtered = filtered.filter((s) => filters.industries.includes(s.industry));
 
   return filtered;
 }
@@ -675,9 +570,7 @@ function scoreScreenerResults(results, filters) {
       && !(Array.isArray(filters[k]) && filters[k].length === 0)
   );
 
-  if (activeKeys.length === 0) {
-    return results.map((s) => ({ ...s, score: 50, matches: [] }));
-  }
+  if (activeKeys.length === 0) return results.map((s) => ({ ...s, score: 50, matches: [] }));
 
   return results.map((stock) => {
     const matches = [];
@@ -723,15 +616,9 @@ app.post('/api/screener', async (req, res) => {
     const data = await fetchScreenerData();
     const filtered = applyScreenerFilters(data, filters);
     const scored = scoreScreenerResults(filtered, filters);
-
-    // Sort by score descending by default
     scored.sort((a, b) => b.score - a.score);
 
-    res.json({
-      results: scored,
-      totalCount: scored.length,
-      timestamp: Date.now(),
-    });
+    res.json({ results: scored, totalCount: scored.length, timestamp: Date.now() });
   } catch (err) {
     console.error('[API] screener error:', err.message);
     res.status(500).json({ results: [], totalCount: 0, timestamp: Date.now(), error: err.message });
@@ -739,13 +626,13 @@ app.post('/api/screener', async (req, res) => {
 });
 
 // ============================================
-// HEATMAP & IPO ENDPOINTS
+// HEATMAP
 // ============================================
 
 app.get('/api/heatmap', async (_req, res) => {
   try {
     const cacheKey = 'heatmap:live';
-    const cached = getCached(cacheKey, 300_000); // 5 min cache
+    const cached = getCached(cacheKey, 300_000);
     if (cached) return res.json(cached);
 
     const data = await fetchScreenerData();
@@ -755,14 +642,9 @@ app.get('/api/heatmap', async (_req, res) => {
       const sectorName = stock.sector && stock.sector !== 'Unknown' ? stock.sector : 'Other';
       if (!sectorMap.has(sectorName)) {
         sectorMap.set(sectorName, {
-          name: sectorName,
-          sector: sectorName,
-          stocks: [],
-          changePercentSum: 0,
-          marketCapSum: 0,
-          advanceCount: 0,
-          declineCount: 0,
-          unchangedCount: 0,
+          name: sectorName, sector: sectorName, stocks: [],
+          changePercentSum: 0, marketCapSum: 0,
+          advanceCount: 0, declineCount: 0, unchangedCount: 0,
         });
       }
       const sec = sectorMap.get(sectorName);
@@ -781,15 +663,10 @@ app.get('/api/heatmap', async (_req, res) => {
       const topLoser = sortedStocks.reduce((prev, curr) => (curr.changePercent < (prev?.changePercent || 999) ? curr : prev), null);
 
       return {
-        name: sec.name,
-        sector: sec.sector,
-        changePercent: Number(avgChange.toFixed(2)),
-        changePct: Number(avgChange.toFixed(2)),
-        marketCap: sec.marketCapSum,
-        stocksCount: sec.stocks.length,
-        advanceCount: sec.advanceCount,
-        declineCount: sec.declineCount,
-        unchangedCount: sec.unchangedCount,
+        name: sec.name, sector: sec.sector,
+        changePercent: Number(avgChange.toFixed(2)), changePct: Number(avgChange.toFixed(2)),
+        marketCap: sec.marketCapSum, stocksCount: sec.stocks.length,
+        advanceCount: sec.advanceCount, declineCount: sec.declineCount, unchangedCount: sec.unchangedCount,
         topGainer: topGainer ? { symbol: topGainer.symbol, changePct: topGainer.changePercent } : undefined,
         topLoser: topLoser ? { symbol: topLoser.symbol, changePct: topLoser.changePercent } : undefined,
         stocks: sortedStocks,
@@ -805,6 +682,10 @@ app.get('/api/heatmap', async (_req, res) => {
   }
 });
 
+// ============================================
+// IPO — IndianAPI
+// ============================================
+
 app.get('/api/ipo', async (req, res) => {
   try {
     const exchangeFilter = (req.query.exchange || 'NSE').toUpperCase();
@@ -812,85 +693,50 @@ app.get('/api/ipo', async (req, res) => {
     const cached = getCached(cacheKey, 600_000);
     if (cached) return res.json(cached);
 
-    const finnhubKey = process.env.IPO_API_KEY;
-    if (!finnhubKey) {
-      console.warn('[API] IPO_API_KEY not set in .env — returning empty IPO list');
-      return res.json([]);
-    }
+    const data = await indianapi('/ipo');
+    const rawIpos = data.ipo || data.ipoCalendar || data || [];
+    const ipoList = Array.isArray(rawIpos) ? rawIpos : [];
 
-    const today = new Date();
-    const threeMonthsAgo = new Date(today.getTime() - 90 * 86400000);
-    const sixMonthsAhead = new Date(today.getTime() + 180 * 86400000);
+    const ipos = ipoList.map((item, i) => {
+      const status = (item.status || 'upcoming').toLowerCase();
+      const mappedStatus = status === 'listed' ? 'listed'
+        : status === 'open' ? 'open'
+        : status === 'closed' ? 'closed'
+        : status === 'withdrawn' ? 'cancelled'
+        : 'upcoming';
 
-    const formatDate = (d) => d.toISOString().split('T')[0];
-
-    const url = `https://finnhub.io/api/v1/calendar/ipo?from=${formatDate(threeMonthsAgo)}&to=${formatDate(sixMonthsAhead)}&token=${finnhubKey}`;
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-
-    const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeout);
-
-    if (!response.ok) {
-      console.error(`[API] Finnhub IPO error: HTTP ${response.status}`);
-      return res.json([]);
-    }
-
-    const data = await response.json();
-    const finnhubIpos = data.ipoCalendar || [];
-
-    const now = Date.now();
-    const ipos = finnhubIpos.map((item, i) => {
-      const ipoDate = item.date ? new Date(item.date).getTime() : now;
-      let status = 'upcoming';
-      if (item.status === 'priced') status = 'listed';
-      else if (item.status === 'withdrawn') status = 'cancelled';
-      else if (item.status === 'filed') status = 'upcoming';
-      else if (ipoDate <= now) status = 'listed';
-      else status = 'upcoming';
-
+      const priceStr = item.priceBand || item.price_band || item.price || '';
       let priceLow = 0;
       let priceHigh = 0;
-      if (item.price) {
-        const priceStr = String(item.price);
-        const parts = priceStr.split('-').map((s) => parseFloat(s.replace(/[^0-9.]/g, '')));
-        if (parts.length >= 2) {
-          priceLow = parts[0] || 0;
-          priceHigh = parts[1] || 0;
-        } else {
-          priceLow = parts[0] || 0;
-          priceHigh = parts[0] || 0;
-        }
+      if (priceStr) {
+        const parts = String(priceStr).split('-').map((s) => parseFloat(s.replace(/[^0-9.]/g, '')));
+        if (parts.length >= 2) { priceLow = parts[0] || 0; priceHigh = parts[1] || 0; }
+        else { priceLow = parts[0] || 0; priceHigh = parts[0] || 0; }
       }
 
-      const issueSize = item.totalSharesValue ? Math.round(item.totalSharesValue / 1e7) : 0;
-
-      const exchange = String(item.exchange || '').includes('NSE') ? 'NSE'
-        : String(item.exchange || '').includes('BSE') ? 'BSE'
-        : 'NSE';
+      const exchange = String(item.exchange || item.exchangeType || '').includes('BSE') ? 'BSE' : 'NSE';
 
       return {
-        id: `finnhub-${i}-${item.symbol || i}`,
-        name: item.name || 'Unknown',
-        symbol: item.symbol || '',
+        id: item.id || `ipo-${i}-${item.symbol || i}`,
+        name: item.name || item.companyName || 'Unknown',
+        symbol: item.symbol || item.ticker || '',
         exchange,
         priceBandLow: priceLow,
         priceBandHigh: priceHigh,
-        lotSize: 0,
-        issueSize,
+        lotSize: parseNum(item.lotSize) || parseNum(item.lot_size) || 0,
+        issueSize: parseNum(item.issueSize) || parseNum(item.issue_size) || 0,
         issueSizeUnit: 'Cr',
-        openDate: ipoDate,
-        closeDate: ipoDate,
-        allotmentDate: ipoDate,
-        listingDate: ipoDate,
-        status,
-        gmp: 0,
-        subscription: 0,
-        sector: 'Other',
-        companyDescription: `${item.name || ''} — ${item.exchange || 'N/A'}`,
-        minInvestment: priceHigh > 0 ? Math.round(priceHigh * 100) : 0,
-        maxInvestment: priceHigh > 0 ? Math.round(priceHigh * 100) : 0,
+        openDate: item.biddingStarts || item.openDate ? new Date(item.biddingStarts || item.openDate).getTime() : Date.now(),
+        closeDate: item.biddingEnds || item.closeDate ? new Date(item.biddingEnds || item.closeDate).getTime() : Date.now(),
+        allotmentDate: item.allotmentDate ? new Date(item.allotmentDate).getTime() : Date.now(),
+        listingDate: item.listingDate ? new Date(item.listingDate).getTime() : Date.now(),
+        status: mappedStatus,
+        gmp: parseNum(item.gmp) || parseNum(item.greyMarketPremium) || 0,
+        subscription: parseNum(item.subscription) || 0,
+        sector: item.sector || 'Other',
+        companyDescription: item.companyDescription || item.about || item.name || '',
+        minInvestment: priceHigh > 0 ? Math.round(priceHigh * (parseNum(item.lotSize) || 100)) : 0,
+        maxInvestment: priceHigh > 0 ? Math.round(priceHigh * (parseNum(item.lotSize) || 100) * 10) : 0,
       };
     });
 
@@ -907,65 +753,12 @@ app.get('/api/ipo', async (req, res) => {
 });
 
 // ============================================
-// HELPERS
-// ============================================
-
-function formatSymbol(symbol) {
-  const s = symbol.toUpperCase();
-  if (s.endsWith('.NS') || s.endsWith('.BO') || s.startsWith('^')) return s;
-  if (s === 'NIFTY 50' || s === 'NIFTY50') return '^NSEI';
-  if (s === 'SENSEX') return '^BSESN';
-  if (s === 'NIFTY BANK' || s === 'NIFTYBANK') return '^NSEBANK';
-  if (s === 'NIFTY IT' || s === 'NIFTYIT') return '^CNXIT';
-  return `${s}.NS`;
-}
-
-function formatQuote(q) {
-  return {
-    symbol: q.symbol,
-    name: q.shortName || q.longName,
-    exchange: q.exchange === 'NSI' || q.exchange === 'NSE' ? 'NSE' : 'BSE',
-    ltp: q.regularMarketPrice,
-    change: q.regularMarketChange,
-    changePercent: q.regularMarketChangePercent,
-    open: q.regularMarketOpen,
-    high: q.regularMarketDayHigh,
-    low: q.regularMarketDayLow,
-    prevClose: q.regularMarketPreviousClose,
-    volume: q.regularMarketVolume,
-    marketCap: q.marketCap,
-    pe: q.trailingPE,
-    pb: q.priceToBook,
-    week52High: q.fiftyTwoWeekHigh,
-    week52Low: q.fiftyTwoWeekLow,
-    dividendYield: q.dividendYield,
-    beta: q.beta,
-  };
-}
-
-function getPeriod1(range) {
-  const now = new Date();
-  switch (range) {
-    case '1d': return new Date(now.getTime() - 86400000);
-    case '5d': return new Date(now.getTime() - 86400000 * 5);
-    case '1mo': return new Date(now.getTime() - 86400000 * 30);
-    case '3mo': return new Date(now.getTime() - 86400000 * 90);
-    case '6mo': return new Date(now.getTime() - 86400000 * 180);
-    case '1y': return new Date(now.getTime() - 86400000 * 365);
-    case '2y': return new Date(now.getTime() - 86400000 * 730);
-    case '5y': return new Date(now.getTime() - 86400000 * 1825);
-    case 'max': return new Date('2000-01-01');
-    default: return new Date(now.getTime() - 86400000 * 365);
-  }
-}
-
-// ============================================
 // START
 // ============================================
 
 app.listen(PORT, () => {
   console.log(`IndiMarkets API server running on http://localhost:${PORT}`);
-  // Pre-warm screener cache in background so first request is fast
+  console.log(`[Server] Data source: IndianAPI (${INDIANAPI_BASE})`);
   fetchScreenerData()
     .then((data) => console.log(`[Screener] Pre-warmed cache with ${data.length} stocks`))
     .catch((err) => console.error('[Screener] Pre-warm failed:', err.message));
