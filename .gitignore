@@ -33,3 +33,6 @@ server/.env
 
 # opencode skills
 .opencode/skills/*
+
+# kilo
+.kilo/*
