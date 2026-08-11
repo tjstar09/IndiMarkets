@@ -2,7 +2,7 @@
 
 ## Current Status: Production-ready frontend with live data
 
-All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Multi-source RSS news. Stock autocomplete across the app. Graceful fallback when server is offline.
+All 11 pages fully built. Hybrid backend API (IndianAPI primary + Yahoo Finance for indices/history). Multi-source news via IndianAPI. Stock autocomplete across the app. Graceful fallback when server is offline. Full UI/UX overhaul shipped (indigo design system, DM Sans, glassmorphic header/sidebar).
 
 ---
 
@@ -17,38 +17,45 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] Header + CommandPalette theme toggle wired to the single theme store (⌘D shortcut)
 - [x] Smooth animated theme transitions (theme-transitioning + icon swap, reduced-motion safe)
 - [x] Router setup with lazy-loaded pages
-- [x] Zustand stores (9 stores, all with persistence)
+- [x] Zustand stores (10 stores, all with persistence; 9 exported from barrel)
 - [x] Comprehensive type system (11 type files, 5000+ lines)
 - [x] Constants file (indices, indicators, tools, etc.)
 - [x] Utility functions (formatters, cn, debounce)
 - [x] ErrorBoundary component wrapping app and SearchAutocomplete
 - [x] React Query configured with retry: false, no aggressive polling
 
+### UI/UX Overhaul (`feat/ui-ux-overhaul`)
+- [x] Design system refresh: indigo `#6366F1` primary (was `#007AFF`), emerald up / red down, zinc dark-first grays
+- [x] Fonts: DM Sans (UI/display) + JetBrains Mono (tabular data)
+- [x] Refined tokens: 16px card radius, softer layered shadows, 6px scrollbars, glow accents
+- [x] Glassmorphic sticky header (blur, gradient logo, ⌘K hint, rich notifications/user dropdowns)
+- [x] Sidebar with gradient active states, icon hover-scale, refined watchlist/favorites sections
+- [x] Micro-interactions: press-scale, shimmer skeletons, animated modal/dropdown/tab entrances, price-change badges
+- [x] Dashboard polish: hoverable index tiles, icon chips on widgets, market-status pill on Home page
+
 ### Backend API Server (`server/server.js`)
 - [x] Express server on port 3001 with CORS
-- [x] yahoo-finance2 v4 (upgraded from v2 to fix 429 rate limiting)
-- [x] Endpoints: `/api/stock/quote`, `/api/stock/quotes`, `/api/stock/history`, `/api/stock/fundamentals`, `/api/stock/search`, `/api/indices`, `/api/news`, `/api/screener` (POST)
-- [x] Sequential fetching with 150-200ms delay to avoid rate limiting
-- [x] In-memory cache (1min quotes, 5min history, 10min fundamentals)
+- [x] Hybrid data source: IndianAPI (quotes, news, trending, IPO, screener) + yahoo-finance2 v4 (indices, history)
+- [x] Requires `INDIANAPI_KEY` in `server/.env` (gitignored)
+- [x] Endpoints: `/api/stock/quote`, `/api/stock/quotes`, `/api/stock/history`, `/api/stock/fundamentals`, `/api/stock/search`, `/api/indices`, `/api/news`, `/api/trending`, `/api/heatmap`, `/api/ipo`, `/api/screener` (POST)
+- [x] Sequential fetching with 150-250ms delay to avoid upstream rate limiting
+- [x] In-memory cache (1min quotes/indices, 5min news/heatmap, 10min screener/IPO/fundamentals)
 - [x] All endpoints return 200 with empty data on error (frontend shows mock)
 - [x] Global uncaughtException/unhandledRejection handlers prevent crashes
 - [x] History endpoint filters out null OHLC candles (Yahoo sparse data)
-- [x] Search endpoint filters to NSE only (BSE rarely returned in Yahoo search)
+- [x] Screener pre-warms a 10-minute cache at server start (~15s first load)
 
-### Multi-Source RSS News (`server/server.js`)
-- [x] 6 Indian market RSS feeds: CNBC-TV18, Economic Times, LiveMint, MoneyControl, Business Standard, NDTV Profit
-- [x] Server-side XML parsing with xml2js
-- [x] Parallel fetch with Promise.allSettled (no crash on individual feed failure)
-- [x] Title-based deduplication across sources
-- [x] Stock symbol extraction from article text (known NSE tickers)
+### Market News (`server/server.js` → `/api/news`)
+- [x] Aggregated Indian market news via IndianAPI `/news` (50 items)
+- [x] Server-side normalization (title, summary, source, topics, timestamps)
 - [x] 5-minute cache for aggregated news
 
 ### Frontend Service Layer (`src/services/`)
 - [x] `api.ts` - Axios client with error interceptor
-- [x] `stockService.ts` - getQuote, getQuotes, getHistory, getFundamentals, searchStocks, getIndices
+- [x] `stockService.ts` - getQuote, getQuotes, getHistory, getFundamentals, searchStocks, getIndices, getHeatmap, getIpoCalendar
 - [x] `newsService.ts` - getGeneralNews
 - [x] `screenerService.ts` - runScreener (POST with filters, server-side screening)
-- [x] `hooks.ts` - All React Query hooks with retry: false, staleTime 5-10min, useScreenerQuery
+- [x] `hooks.ts` - All React Query hooks with retry: false, staleTime 5-10min (useStockQuote, useIndices, useNews, useHeatmap, useIpoCalendar, useScreenerQuery, ...)
 - [x] Mock data fallback in every page (works without server)
 
 ### Layout Components
@@ -61,8 +68,8 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 - [x] **HomePage** - Dashboard with MarketIndices, TopGainers, TopLosers, SectorPerformance
 - [x] **StockPage** - Stock detail with header, chart, fundamentals, actions (no mock data, clean error state)
 - [x] **WatchlistsPage** - Watchlist management with sidebar, table, create dialog
-- [x] **NewsPage** - Multi-source RSS news with category tabs, sentiment overview, source filter
-- [x] **ScreenerPage** - Stock screener with live Yahoo Finance screening, filter panel, results table, bulk actions, mock fallback
+- [x] **NewsPage** - Multi-source news via IndianAPI with category tabs, sentiment overview, source filter
+- [x] **ScreenerPage** - Stock screener with live IndianAPI screening, filter panel, results table, bulk actions, mock fallback
 - [x] **SimulationPage** - Paper trading with portfolio, trade form (with autocomplete), order history
 - [x] **CalculatorsPage** - SIP, Lumpsum, Returns calculators
 - [x] **HeatmapPage** - Market heatmap visualization
@@ -126,6 +133,15 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 
 | Commit | Branch | Description |
 |--------|--------|-------------|
+| `599ab58` | feat/ui-ux-overhaul | feat(ui): complete UI/UX overhaul - indigo design system, DM Sans, glassmorphic header, refined sidebar and dashboard components |
+| `4c495ce` | master | chore: update .gitignore (server/.env ignored) |
+| `596a577` | master | fix(api): hybrid IndianAPI + Yahoo Finance, fix PE extraction, remove broken exchange filter, add /api/indices via Yahoo |
+| `71292bb` | master | fix(api): rewrite all endpoints for IndianAPI free plan compatibility - use /stock, /trending, /news, /ipo, /industry_search, /historical_data |
+| `ca23e57` | master | feat(api): replace Yahoo Finance + Finnhub with IndianAPI for all endpoints (quotes, indices, news, IPO, screener, heatmap, trending) |
+| `3eee895` | master | Merge feat/dynamic-heatmap-ipo: live heatmap, IPO with Finnhub, exchange filter |
+| `d6dbcc5` | feat/dynamic-heatmap-ipo | feat(ipo): add exchange filter (NSE/BSE/ALL) to IPO calendar endpoint and UI |
+| `0895156` | feat/dynamic-heatmap-ipo | feat(ipo): integrate Finnhub IPO calendar API with live data and dotenv config |
+| `ab7264e` | master | feat: integrate live Yahoo Finance heatmap and IPO endpoints, and remove mock data fallbacks |
 | `3f7451e` | fix/screener-live-screening | fix(screener): live Yahoo Finance screening, backend API, fix presets/sorting/multiselect, null safety, abort controller, cache pre-warm |
 | `2e0765e` | feat/theme-revamp-modern-themes | feat(theme): 3 theme-factory presets + fix header/toggle, smooth transitions |
 | `16c2f28` | feat/web-ui-guidelines | fix(accessibility): Web Interface Guidelines compliance |
@@ -156,5 +172,5 @@ All 11 pages fully built. Backend API with Yahoo Finance (yahoo-finance2 v4). Mu
 4. No stock symbol extraction from news articles on the client side
 5. CommandPalette `createWatchlist` uses `prompt()` instead of a proper dialog
 6. Calculators don't accept stock symbols (purely numerical)
-7. Screener first-load takes ~15s (Yahoo Finance sequential fetch for 50 stocks), subsequent loads are cached 10min
-8. Screener does not compute RSI, MACD, SMA (not available from Yahoo Finance quote API)
+7. Screener first-load takes ~15s (IndianAPI sequential fetch for 50 stocks), subsequent loads are cached 10min
+8. Screener does not compute RSI, MACD, SMA (not available from IndianAPI/Yahoo quote APIs)
