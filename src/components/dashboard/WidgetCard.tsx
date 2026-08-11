@@ -35,15 +35,17 @@ export function WidgetCard({
   maxHeight,
 }: WidgetCardProps) {
   return (
-    <div className={cn('card overflow-hidden', className)}>
+    <div className={cn('card overflow-hidden group/widget', className)}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
+        <div className="flex items-center gap-2.5 min-w-0">
           {icon && (
-            <span className="text-muted-foreground flex-shrink-0">{icon}</span>
+            <span className="text-primary flex-shrink-0 bg-primary/10 w-7 h-7 rounded-lg flex items-center justify-center transition-transform duration-200 group-hover/widget:scale-110">
+              {icon}
+            </span>
           )}
           <div className="min-w-0">
-            <h3 className="font-semibold text-sm text-foreground truncate">{title}</h3>
+            <h3 className="font-semibold text-sm text-foreground truncate tracking-tight">{title}</h3>
             {subtitle && (
               <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
             )}
@@ -63,7 +65,10 @@ export function WidgetCard({
           </div>
         ) : error ? (
           <div className="p-4 flex items-center justify-center min-h-[120px]">
-            <p className="text-sm text-destructive text-center">{error}</p>
+            <div className="text-center space-y-2">
+              <p className="text-sm text-destructive">{error}</p>
+              <p className="text-xs text-muted-foreground">Try refreshing the widget</p>
+            </div>
           </div>
         ) : (
           children

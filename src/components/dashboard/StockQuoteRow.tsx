@@ -36,16 +36,16 @@ export function StockQuoteRow({
     <Link
       to={`/stock/${symbol}`}
       className={cn(
-        'flex items-center justify-between px-4 py-2.5 hover:bg-accent/50 transition-colors border-b border-border/50 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'group flex items-center justify-between px-4 py-2.5 hover:bg-accent/50 transition-colors border-b border-border/50 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className
       )}
     >
       {/* Left: Symbol & Name */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-sm text-foreground truncate">{symbol}</span>
+          <span className="font-semibold text-sm text-foreground truncate group-hover:text-primary transition-colors">{symbol}</span>
           {exchange && (
-            <span className="text-[10px] px-1 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-medium">
               {exchange}
             </span>
           )}
@@ -57,13 +57,13 @@ export function StockQuoteRow({
 
       {/* Right: Price & Change */}
       <div className="text-right ml-4 flex-shrink-0">
-        <p className="font-mono text-sm font-semibold tabular-nums">
+        <p className="font-mono text-sm font-semibold tabular-nums tracking-tight">
           {formatPrice(ltp)}
         </p>
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1.5 mt-0.5">
           <span
             className={cn(
-              'font-mono text-xs tabular-nums',
+              'font-mono text-xs tabular-nums font-medium',
               isPositive ? 'text-green-500' : 'text-red-500'
             )}
           >
@@ -71,7 +71,7 @@ export function StockQuoteRow({
           </span>
           <span
             className={cn(
-              'font-mono text-xs tabular-nums px-1 py-0.5 rounded',
+              'font-mono text-xs tabular-nums px-1.5 py-0.5 rounded-md font-medium',
               isPositive
                 ? 'bg-green-500/10 text-green-500'
                 : 'bg-red-500/10 text-red-500'

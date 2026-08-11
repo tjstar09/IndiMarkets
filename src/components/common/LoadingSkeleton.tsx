@@ -20,7 +20,7 @@ export function LoadingSkeleton({
   width,
   height,
 }: LoadingSkeletonProps) {
-  const baseClasses = 'skeleton animate-pulse rounded bg-muted';
+  const baseClasses = 'skeleton shimmer rounded bg-muted/60';
 
   switch (type) {
     case 'page':

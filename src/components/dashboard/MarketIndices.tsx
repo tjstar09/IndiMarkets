@@ -58,7 +58,7 @@ export function MarketIndices({ loading = false }: MarketIndicesProps) {
       }
       skeletonType="card"
     >
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-px bg-border/50">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 p-2">
         {displayIndices.map((index) => {
           const isPositive = index.changePct >= 0;
           const hasData = index.ltp > 0;
@@ -67,21 +67,24 @@ export function MarketIndices({ loading = false }: MarketIndicesProps) {
             <div
               key={index.symbol}
               className={cn(
-                'bg-background p-3 hover:bg-accent/50 transition-colors',
+                'group rounded-xl p-3 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+                'bg-card border-border/60 hover:border-border',
+                isPositive && hasData && 'hover:border-green-500/30 hover:bg-green-500/5',
+                !isPositive && hasData && 'hover:border-red-500/30 hover:bg-red-500/5',
                 !hasData && 'opacity-50'
               )}
             >
-              <p className="text-[11px] font-medium text-muted-foreground truncate mb-1">
+              <p className="text-[11px] font-medium text-muted-foreground truncate mb-1.5">
                 {index.name || index.symbol}
               </p>
-              <p className="font-mono text-sm font-bold tabular-nums truncate">
+              <p className="font-mono text-sm font-bold tabular-nums truncate tracking-tight">
                 {hasData ? formatPrice(index.ltp) : '---'}
               </p>
               {hasData && (
-                <div className="flex items-center gap-1 mt-0.5">
+                <div className="flex items-center gap-1 mt-1">
                   <span
                     className={cn(
-                      'font-mono text-xs tabular-nums',
+                      'font-mono text-xs tabular-nums font-medium',
                       isPositive ? 'text-green-500' : 'text-red-500'
                     )}
                   >
@@ -89,7 +92,7 @@ export function MarketIndices({ loading = false }: MarketIndicesProps) {
                   </span>
                   <span
                     className={cn(
-                      'font-mono text-[11px] tabular-nums px-1 py-0.5 rounded',
+                      'font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-medium',
                       isPositive
                         ? 'bg-green-500/10 text-green-500'
                         : 'bg-red-500/10 text-red-500'

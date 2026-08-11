@@ -121,13 +121,13 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-full items-center justify-between px-4 gap-4">
+    <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/80 backdrop-blur-xl transition-all duration-300">
+      <div className="flex h-full items-center justify-between px-4 sm:px-6 gap-4">
         {/* Left side - Menu toggle, Logo, Search */}
         <div className="flex items-center gap-4 flex-1 min-w-0">
           {/* Mobile menu toggle */}
           <button
-            className="lg:hidden p-2 rounded-md hover:bg-accent transition-colors"
+            className="lg:hidden p-2 rounded-xl hover:bg-accent/80 transition-all text-muted-foreground hover:text-foreground active:scale-95"
             onClick={toggleSidebar}
             aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
           >
@@ -135,37 +135,43 @@ export function Header() {
           </button>
 
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 font-bold text-xl text-foreground">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <LayoutDashboard size={16} className="text-primary-foreground" />
+          <Link to="/" className="flex items-center gap-2.5 font-bold text-xl text-foreground group">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary via-primary/90 to-primary/70 flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform">
+              <LayoutDashboard size={18} className="text-primary-foreground" />
             </div>
-            <span className="hidden sm:block">IndiMarkets</span>
+            <span className="hidden sm:block font-extrabold tracking-tight bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
+              Indi<span className="text-primary">Markets</span>
+            </span>
           </Link>
 
           {/* Search */}
           <div className="relative flex-1 max-w-md hidden sm:block">
             <form onSubmit={handleSearchSubmit} ref={searchRef}>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+              <div className="relative group">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors size-4" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => setShowSearch(true)}
-                  placeholder="Search stocks (⌘K)..."
+                  placeholder="Search stocks, indices, ETFs (⌘K)..."
                   aria-label="Search stocks"
-                  className="w-full h-9 pl-9 pr-10 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full h-10 pl-10 pr-10 rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-sm transition-all"
                   autoComplete="off"
                 />
-                {searchQuery && (
+                {searchQuery ? (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-md hover:bg-accent transition-colors"
                     aria-label="Clear search"
                   >
                     <X size={14} />
                   </button>
+                ) : (
+                  <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/80 border border-border rounded-md shadow-xs">
+                    <span>⌘</span><span>K</span>
+                  </kbd>
                 )}
               </div>
               {showSearch && (
@@ -181,7 +187,7 @@ export function Header() {
 
           {/* Mobile search button */}
           <button
-            className="sm:hidden p-2 rounded-md hover:bg-accent transition-colors"
+            className="sm:hidden p-2 rounded-xl hover:bg-accent/80 transition-all text-muted-foreground hover:text-foreground active:scale-95"
             onClick={() => setShowSearch(true)}
             aria-label="Search"
           >
@@ -190,32 +196,32 @@ export function Header() {
         </div>
 
         {/* Right side - Theme, Notifications, User */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Theme toggle */}
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-md hover:bg-accent transition-colors"
+            className="p-2.5 rounded-xl hover:bg-accent/80 transition-all text-muted-foreground hover:text-foreground active:scale-95"
             aria-label={`Current theme: ${themeMode}. Click to cycle.`}
             title={`Theme: ${themeMode} (⌘D)`}
           >
             <span key={resolvedMode} className="theme-icon-swap">
-              {resolvedMode === 'dark' ? <Moon size={20} /> : <Sun size={20} />}
+              {resolvedMode === 'dark' ? <Moon size={20} className="text-amber-400" /> : <Sun size={20} className="text-amber-500" />}
             </span>
           </button>
 
           {/* Sidebar collapse toggle (desktop only) */}
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="hidden lg:flex p-2 rounded-md hover:bg-accent transition-colors"
+            className="hidden lg:flex p-2.5 rounded-xl hover:bg-accent/80 transition-all text-muted-foreground hover:text-foreground active:scale-95"
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
           >
             {sidebarCollapsed ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
               </svg>
             ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 3H3v6M21 3h-6v6M3 21l7-7M21 21l-7-7" />
               </svg>
             )}
@@ -225,74 +231,94 @@ export function Header() {
           <div className="relative" ref={notificationsRef}>
             <button
               onClick={() => setShowNotifications(!showNotifications)}
-              className="p-2 rounded-md hover:bg-accent transition-colors relative"
+              className="p-2.5 rounded-xl hover:bg-accent/80 transition-all text-muted-foreground hover:text-foreground relative active:scale-95"
               aria-label="Notifications"
               aria-expanded={showNotifications}
             >
               <Bell size={20} />
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
                 3
               </span>
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 top-full mt-2 w-80 bg-popover border border-border rounded-lg shadow-lg p-4 z-50">
-                <div className="font-medium mb-3">Notifications</div>
-                <div className="space-y-3 max-h-60 overflow-y-auto">
-                  <div className="p-2 text-sm text-muted-foreground">No new notifications</div>
+              <div className="absolute right-0 top-full mt-2 w-80 bg-card border border-border rounded-2xl shadow-xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="flex items-center justify-between mb-3 pb-2 border-b border-border/60">
+                  <span className="font-semibold text-sm">Notifications</span>
+                  <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">3 unread</span>
                 </div>
-                <button className="mt-3 w-full text-sm text-primary hover:underline">View all</button>
+                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                  <div className="p-2.5 rounded-xl bg-accent/40 border border-border/40 text-xs space-y-1">
+                    <div className="font-medium text-foreground">NIFTY 50 breakout alert</div>
+                    <div className="text-muted-foreground">Index crossed 24,650 resistance level on high volume.</div>
+                    <div className="text-[10px] text-muted-foreground/80">10 mins ago</div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-accent/20 border border-border/40 text-xs space-y-1">
+                    <div className="font-medium text-foreground">Market Open</div>
+                    <div className="text-muted-foreground">NSE and BSE live feed streaming normally.</div>
+                    <div className="text-[10px] text-muted-foreground/80">2 hours ago</div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-accent/20 border border-border/40 text-xs space-y-1">
+                    <div className="font-medium text-foreground">IPO Bidding Open</div>
+                    <div className="text-primary font-medium">Upcoming mainboard IPOs open for subscription.</div>
+                    <div className="text-[10px] text-muted-foreground/80">5 hours ago</div>
+                  </div>
+                </div>
+                <button className="mt-3 w-full py-2 text-xs font-medium text-primary hover:bg-primary/5 rounded-lg transition-colors">
+                  Mark all as read
+                </button>
               </div>
             )}
           </div>
 
-          {/* Command palette shortcut hint */}
-          <kbd className="hidden lg:inline-flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground bg-muted rounded">
-            <span>⌘</span><span>K</span>
-          </kbd>
-
           {/* User menu */}
-          <div className="relative" ref={userMenuRef}>
+          <div className="relative ml-1" ref={userMenuRef}>
             <button
               onClick={() => setShowUserMenu(!showUserMenu)}
-              className="flex items-center gap-2 p-1.5 rounded-md hover:bg-accent transition-colors"
+              className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-accent/80 transition-all border border-border/60 bg-card/40 shadow-xs"
               aria-label="User menu"
               aria-expanded={showUserMenu}
             >
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                <User size={14} className="text-primary-foreground" />
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-primary/80 flex items-center justify-center shadow-sm">
+                <User size={15} className="text-primary-foreground" />
               </div>
-              <span className="hidden md:block text-sm font-medium">Guest</span>
-              <ChevronDown size={16} className="text-muted-foreground" />
+              <div className="hidden md:block text-left pr-1">
+                <p className="text-xs font-semibold leading-none">Guest User</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">Paper Trading</p>
+              </div>
+              <ChevronDown size={14} className="text-muted-foreground hidden md:block" />
             </button>
 
             {showUserMenu && (
-              <div className="absolute right-0 top-full mt-2 w-48 bg-popover border border-border rounded-lg shadow-lg py-1 z-50">
-                <div className="px-3 py-2 border-b border-border">
-                  <p className="text-sm font-medium">Guest User</p>
-                  <p className="text-xs text-muted-foreground">Demo mode</p>
+              <div className="absolute right-0 top-full mt-2 w-56 bg-card border border-border rounded-2xl shadow-xl py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="px-3 py-2.5 border-b border-border/60">
+                  <p className="text-sm font-semibold text-foreground">Guest User</p>
+                  <p className="text-xs text-muted-foreground">demo@indimarkets.in</p>
                 </div>
-                <Link
-                  to={ROUTE_PATHS.SETTINGS}
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent"
-                  onClick={() => setShowUserMenu(false)}
-                >
-                  <Settings size={16} />
-                  Settings
-                </Link>
-                <Link
-                  to="/help"
-                  className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent"
-                  onClick={() => setShowUserMenu(false)}
-                >
-                  <HelpCircle size={16} />
-                  Help & Shortcuts
-                </Link>
-                <hr className="my-1 border-border" />
-                <button className="flex items-center gap-2 px-3 py-2 text-sm w-full text-left hover:bg-accent text-error">
-                  <LogOut size={16} />
-                  Logout
-                </button>
+                <div className="p-1">
+                  <Link
+                    to={ROUTE_PATHS.SETTINGS}
+                    className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl hover:bg-accent text-foreground/90 transition-colors"
+                    onClick={() => setShowUserMenu(false)}
+                  >
+                    <Settings size={15} className="text-muted-foreground" />
+                    Settings & Preferences
+                  </Link>
+                  <Link
+                    to="/help"
+                    className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-xl hover:bg-accent text-foreground/90 transition-colors"
+                    onClick={() => setShowUserMenu(false)}
+                  >
+                    <HelpCircle size={15} className="text-muted-foreground" />
+                    Help & Keyboard Shortcuts
+                  </Link>
+                </div>
+                <div className="border-t border-border/60 my-1 p-1">
+                  <button className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium w-full text-left rounded-xl hover:bg-red-500/10 text-red-500 transition-colors">
+                    <LogOut size={15} />
+                    Logout Session
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -301,32 +327,31 @@ export function Header() {
 
       {/* Mobile search overlay */}
       {showSearch && (
-        <div className="fixed inset-0 z-50 sm:hidden bg-background">
-          <div className="p-4">
-            <div className="flex items-center gap-2 mb-4">
-              <button onClick={() => setShowSearch(false)} className="p-2" aria-label="Close search">
-                <X size={24} />
-              </button>
-              <form onSubmit={handleSearchSubmit} className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-5" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search stocks..."
-                  aria-label="Search stocks"
-                  className="w-full h-12 pl-10 pr-4 rounded-lg border border-input bg-background text-lg focus:outline-none focus:ring-2 focus:ring-ring"
-                  autoComplete="off"
-                />
-              </form>
-            </div>
-            <ErrorBoundary fallback={null}>
-              <SearchAutocomplete
-                query={searchQuery}
-                onSelect={handleSearchSelect}
+        <div className="fixed inset-0 z-50 sm:hidden bg-background/95 backdrop-blur-2xl p-4 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2 mb-4">
+            <button onClick={() => setShowSearch(false)} className="p-2 rounded-xl hover:bg-accent text-muted-foreground hover:text-foreground" aria-label="Close search">
+              <X size={22} />
+            </button>
+            <form onSubmit={handleSearchSubmit} className="flex-1 relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground size-5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search stocks, indices, ETFs..."
+                aria-label="Search stocks"
+                className="w-full h-12 pl-11 pr-4 rounded-xl border border-border bg-card text-base focus:outline-none focus:ring-2 focus:ring-primary shadow-md"
+                autoComplete="off"
+                autoFocus
               />
-            </ErrorBoundary>
+            </form>
           </div>
+          <ErrorBoundary fallback={null}>
+            <SearchAutocomplete
+              query={searchQuery}
+              onSelect={handleSearchSelect}
+            />
+          </ErrorBoundary>
         </div>
       )}
     </header>
