@@ -42,8 +42,8 @@ export function HomePage() {
 
       {/* Gainers & Losers - Side by side */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <TopGainers limit={10} />
-        <TopLosers limit={10} />
+        <TopGainers limit={5} />
+        <TopLosers limit={5} />
       </div>
 
       {/* Sector Performance - Full width */}

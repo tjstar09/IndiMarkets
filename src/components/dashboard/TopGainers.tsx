@@ -1,44 +1,23 @@
 /**
  * TopGainers - Table of top gaining stocks
- * Shows top N stocks sorted by positive change percentage
+ * Shows top 5 stocks sorted by positive change percentage
  */
 
-import { TrendingUp, ArrowUpRight } from 'lucide-react';
+import { TrendingUp, ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WidgetCard } from './WidgetCard';
 import { StockQuoteRow } from './StockQuoteRow';
-import { useStockQuotes } from '@/services/hooks';
-import { POPULAR_STOCKS } from '@/config/constants';
-import type { StockQuote as ApiQuote } from '@/services/stockService';
-import type { StockQuote } from '@/types/dashboard';
+import { useTrendingTop5 } from '@/services/hooks';
 
 interface TopGainersProps {
   limit?: number;
   loading?: boolean;
 }
 
-export function TopGainers({ limit = 10, loading = false }: TopGainersProps) {
-  const { data: quotes, isLoading, error } = useStockQuotes(POPULAR_STOCKS);
+export function TopGainers({ limit = 5, loading = false }: TopGainersProps) {
+  const { data, isLoading, error, refetch } = useTrendingTop5();
 
-  const apiGainers = (quotes || [])
-    .filter((q: ApiQuote) => q.changePercent > 0)
-    .map((q: ApiQuote): StockQuote => ({
-      symbol: q.symbol,
-      name: q.name,
-      exchange: (q.exchange === 'BSE' ? 'BSE' : 'NSE') as 'NSE' | 'BSE',
-      ltp: q.ltp,
-      change: q.change,
-      changePct: q.changePercent,
-      high: q.high,
-      low: q.low,
-      open: q.open,
-      prevClose: q.prevClose,
-      volume: q.volume,
-      timestamp: Date.now(),
-    }))
-    .sort((a, b) => b.changePct - a.changePct);
-
-  const gainers = apiGainers.slice(0, limit);
+  const gainers = (data?.topGainers || []).slice(0, limit);
 
   return (
     <WidgetCard
@@ -48,12 +27,23 @@ export function TopGainers({ limit = 10, loading = false }: TopGainersProps) {
       loading={loading || isLoading}
       error={error?.message || null}
       action={
-        <Link
-          to="/screener?sort=gainers"
-          className="flex items-center gap-1 text-xs text-primary hover:underline"
-        >
-          View all <ArrowUpRight size={12} />
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => refetch()}
+            disabled={isLoading}
+            className="flex items-center gap-1 text-xs text-primary hover:underline disabled:opacity-50"
+            title="Refresh data"
+          >
+            <RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+          <Link
+            to="/screener?sort=gainers"
+            className="flex items-center gap-1 text-xs text-primary hover:underline"
+          >
+            View all <ArrowUpRight size={12} />
+          </Link>
+        </div>
       }
       skeletonType="table"
       maxHeight="400px"
@@ -71,11 +61,11 @@ export function TopGainers({ limit = 10, loading = false }: TopGainersProps) {
             key={stock.symbol}
             symbol={stock.symbol}
             name={stock.name}
-            exchange={stock.exchange}
+            exchange={stock.exchange as 'NSE' | 'BSE'}
             ltp={stock.ltp}
             change={stock.change}
-            changePercent={stock.changePct}
-            volume={'volume' in stock ? stock.volume : undefined}
+            changePercent={stock.changePercent}
+            volume={stock.volume}
           />
         ))}
         {gainers.length === 0 && !loading && !isLoading && (

@@ -1,0 +1,10 @@
+{
+  "total": 5,
+  "byEndpoint": {
+    "/trending": 5
+  },
+  "byDay": {
+    "2026-08-13": 5
+  },
+  "lastReset": "2026-08-13"
+}

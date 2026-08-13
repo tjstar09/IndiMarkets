@@ -13,6 +13,8 @@ import {
   getIndices,
   getHeatmap,
   getIpoCalendar,
+  getTrendingTop5,
+  getUsageStats,
 } from './stockService';
 import { getGeneralNews } from './newsService';
 import { runScreener } from './screenerService';
@@ -119,6 +121,26 @@ export function useIpoCalendar(enabled = true) {
     queryFn: getIpoCalendar,
     enabled,
     staleTime: 600_000,
+    retry: false,
+  });
+}
+
+export function useTrendingTop5(enabled = true) {
+  return useQuery({
+    queryKey: ['trending', 'top5'],
+    queryFn: getTrendingTop5,
+    enabled,
+    staleTime: 300_000, // 5 min
+    retry: false,
+  });
+}
+
+export function useUsageStats(enabled = true) {
+  return useQuery({
+    queryKey: ['usage', 'stats'],
+    queryFn: getUsageStats,
+    enabled,
+    staleTime: 60_000, // 1 min
     retry: false,
   });
 }

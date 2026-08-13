@@ -177,3 +177,29 @@ export async function getIpoCalendar(): Promise<IPOItem[]> {
   const { data } = await api.get('/ipo');
   return data;
 }
+
+export interface TrendingTop5 {
+  topGainers: StockQuote[];
+  topLosers: StockQuote[];
+  timestamp: number;
+}
+
+export async function getTrendingTop5(): Promise<TrendingTop5> {
+  const { data } = await api.get('/trending/top5');
+  return data;
+}
+
+export interface UsageStats {
+  total: number;
+  byEndpoint: Record<string, number>;
+  byDay: Record<string, number>;
+  limit: number;
+  remaining: number;
+  reset: string;
+  lastReset: string;
+}
+
+export async function getUsageStats(): Promise<UsageStats> {
+  const { data } = await api.get('/usage');
+  return data;
+}

@@ -2,6 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import YahooFinance from 'yahoo-finance2';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { join } from 'path';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -45,17 +47,128 @@ async function indianapi(path, options = {}) {
 }
 
 // ============================================
-// CACHE
+// PERSISTENT CACHE
 // ============================================
 
+const CACHE_DIR = join(process.cwd(), '.cache');
+const CACHE_FILE = join(CACHE_DIR, 'server-cache.json');
+const USAGE_FILE = join(CACHE_DIR, 'api-usage.json');
+
+function ensureCacheDir() {
+  if (!existsSync(CACHE_DIR)) {
+    mkdirSync(CACHE_DIR, { recursive: true });
+  }
+}
+
+function loadCache() {
+  ensureCacheDir();
+  if (existsSync(CACHE_FILE)) {
+    try {
+      const content = readFileSync(CACHE_FILE, 'utf-8');
+      const parsed = JSON.parse(content);
+      const now = Date.now();
+      // Filter out expired entries
+      const validEntries = {};
+      for (const [key, entry] of Object.entries(parsed)) {
+        if (entry.ttl && now - entry.ts < entry.ttl) {
+          validEntries[key] = entry;
+        }
+      }
+      console.log(`[Cache] Loaded ${Object.keys(validEntries).length} valid entries from disk`);
+      return validEntries;
+    } catch (e) {
+      console.error('[Cache] Failed to load cache:', e.message);
+    }
+  }
+  return {};
+}
+
+function saveCache(cacheData) {
+  ensureCacheDir();
+  try {
+    writeFileSync(CACHE_FILE, JSON.stringify(cacheData, null, 2));
+  } catch (e) {
+    console.error('[Cache] Failed to save cache:', e.message);
+  }
+}
+
+function loadUsage() {
+  ensureCacheDir();
+  if (existsSync(USAGE_FILE)) {
+    try {
+      const content = readFileSync(USAGE_FILE, 'utf-8');
+      return JSON.parse(content);
+    } catch (e) {
+      console.error('[Usage] Failed to load usage:', e.message);
+    }
+  }
+  return { total: 0, byEndpoint: {}, byDay: {}, lastReset: new Date().toISOString().split('T')[0] };
+}
+
+function saveUsage(usageData) {
+  ensureCacheDir();
+  try {
+    writeFileSync(USAGE_FILE, JSON.stringify(usageData, null, 2));
+  } catch (e) {
+    console.error('[Usage] Failed to save usage:', e.message);
+  }
+}
+
+// Initialize persistent cache
+const persistentCache = loadCache();
+
+// In-memory cache with TTL tracking
 const cache = new Map();
+for (const [key, entry] of Object.entries(persistentCache)) {
+  cache.set(key, { data: entry.data, ts: entry.ts, ttl: entry.ttl });
+}
+
+// Usage tracking
+let usageData = loadUsage();
+
 function getCached(key, ttlMs = 60_000) {
   const entry = cache.get(key);
-  if (entry && Date.now() - entry.ts < ttlMs) return entry.data;
+  if (entry && Date.now() - entry.ts < (entry.ttl || ttlMs)) return entry.data;
   return null;
 }
-function setCache(key, data) {
-  cache.set(key, { data, ts: Date.now() });
+
+function setCache(key, data, ttlMs = 60_000) {
+  const entry = { data, ts: Date.now(), ttl: ttlMs };
+  cache.set(key, entry);
+  // Persist to disk
+  const toSave = {};
+  for (const [k, v] of cache.entries()) {
+    toSave[k] = { data: v.data, ts: v.ts, ttl: v.ttl };
+  }
+  saveCache(toSave);
+}
+
+function trackUsage(endpoint, count = 1) {
+  const now = new Date();
+  const dayKey = now.toISOString().split('T')[0];
+  
+  // Reset daily counter if new day
+  if (usageData.lastReset !== dayKey) {
+    usageData.byDay = {};
+    usageData.lastReset = dayKey;
+  }
+  
+  usageData.total += count;
+  usageData.byEndpoint[endpoint] = (usageData.byEndpoint[endpoint] || 0) + count;
+  usageData.byDay[dayKey] = (usageData.byDay[dayKey] || 0) + count;
+  saveUsage(usageData);
+}
+
+function getUsageStats() {
+  return {
+    total: usageData.total,
+    byEndpoint: usageData.byEndpoint,
+    byDay: usageData.byDay,
+    limit: 500,
+    remaining: Math.max(0, 500 - usageData.total),
+    reset: 'monthly',
+    lastReset: usageData.lastReset,
+  };
 }
 
 // ============================================
@@ -252,7 +365,7 @@ app.get('/api/stock/fundamentals', async (req, res) => {
 
     const data = await indianapi(`/stock?name=${encodeURIComponent(ticker)}`);
     const km = data.keyMetrics || {};
-    const price = data.currentPrice || {};
+    const _price = data.currentPrice || {};
 
     const result = {
       symbol: ticker,
@@ -711,13 +824,96 @@ app.get('/api/ipo', async (_req, res) => {
 });
 
 // ============================================
+// TRENDING TOP 5 — Top Gainers/Losers (5 each)
+// Uses /trending endpoint (1 call) instead of 10 quote calls
+// ============================================
+
+app.get('/api/trending/top5', async (_req, res) => {
+  try {
+    const cacheKey = 'trending:top5';
+    const cached = getCached(cacheKey, 300_000); // 5 min cache
+    if (cached) return res.json(cached);
+
+    // Use the trending endpoint which returns top_gainers and top_losers
+    const data = await indianapi('/trending');
+    trackUsage('/trending', 1);
+
+    const topGainers = (data.trending_stocks?.top_gainers || []).slice(0, 5).map((g) => ({
+      symbol: g.ric?.replace('.NS', '') || g.ticker_id || 'UNKNOWN',
+      name: g.company_name || g.symbol || 'Unknown',
+      exchange: g.exchange_type === 'NSI' ? 'NSE' : g.exchange_type === 'BSE' ? 'BSE' : 'NSE',
+      ltp: parseNum(g.price) || 0,
+      change: parseNum(g.net_change) || 0,
+      changePercent: parseNum(g.percent_change) || 0,
+      high: parseNum(g.high) || 0,
+      low: parseNum(g.low) || 0,
+      open: parseNum(g.open) || 0,
+      prevClose: parseNum(g.close) || 0,
+      volume: parseNum(g.volume) || 0,
+    }));
+
+    const topLosers = (data.trending_stocks?.top_losers || []).slice(0, 5).map((l) => ({
+      symbol: l.ric?.replace('.NS', '') || l.ticker_id || 'UNKNOWN',
+      name: l.company_name || l.symbol || 'Unknown',
+      exchange: l.exchange_type === 'NSI' ? 'NSE' : l.exchange_type === 'BSE' ? 'BSE' : 'NSE',
+      ltp: parseNum(l.price) || 0,
+      change: parseNum(l.net_change) || 0,
+      changePercent: parseNum(l.percent_change) || 0,
+      high: parseNum(l.high) || 0,
+      low: parseNum(l.low) || 0,
+      open: parseNum(l.open) || 0,
+      prevClose: parseNum(l.close) || 0,
+      volume: parseNum(l.volume) || 0,
+    }));
+
+    const result = { topGainers, topLosers, timestamp: Date.now() };
+    setCache(cacheKey, result);
+    res.json(result);
+  } catch (err) {
+    console.error('[API] trending top5 error:', err.message);
+    // Fallback to mock data
+    res.status(200).json({
+      topGainers: [],
+      topLosers: [],
+      timestamp: Date.now(),
+    });
+  }
+});
+
+// ============================================
+// USAGE TRACKING ENDPOINT
+// ============================================
+
+app.get('/api/usage', async (_req, res) => {
+  try {
+    res.json(getUsageStats());
+  } catch (err) {
+    console.error('[API] usage error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================
 // START
 // ============================================
+
+// Conditional pre-warm: only run if cache is stale/missing
+const PREWARM_ENABLED = process.env.SCREENER_PREWARM !== 'off';
+const cacheKey = 'screener:data';
+const cachedScreener = getCached(cacheKey, 600_000);
 
 app.listen(PORT, () => {
   console.log(`IndiMarkets API server running on http://localhost:${PORT}`);
   console.log(`[Server] Data source: IndianAPI (${INDIANAPI_BASE})`);
-  fetchScreenerData()
-    .then((data) => console.log(`[Screener] Pre-warmed cache with ${data.length} stocks`))
-    .catch((err) => console.error('[Screener] Pre-warm failed:', err.message));
+
+  if (PREWARM_ENABLED && !cachedScreener) {
+    console.log('[Screener] No fresh cache found, starting pre-warm...');
+    fetchScreenerData()
+      .then((data) => console.log(`[Screener] Pre-warmed cache with ${data.length} stocks`))
+      .catch((err) => console.error('[Screener] Pre-warm failed:', err.message));
+  } else if (cachedScreener) {
+    console.log('[Screener] Fresh cache found, skipping pre-warm');
+  } else {
+    console.log('[Screener] Pre-warm disabled via SCREENER_PREWARM=off');
+  }
 });
