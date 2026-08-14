@@ -15,6 +15,17 @@ dist-ssr
 # Environment variables
 server/.env
 
+# Server runtime/generated
+server/.cache/
+server/node_modules/
+
+# Build caches
+.cache/
+
+# Tool directories
+.kilo/
+.opencode/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -29,10 +40,3 @@ server/.env
 # Claude skill runtime outputs
 .claude/skills/**/screenshot*.png
 .claude/skills/**/screenshot-*.png
-
-
-# opencode skills
-.opencode/skills/*
-
-# kilo
-.kilo/*

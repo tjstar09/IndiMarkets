@@ -50,6 +50,11 @@ cd server && npm install && cd ..
 npm run dev:all
 ```
 
+> **Note**: The following are auto-generated and should not be committed:
+> - `server/node_modules/` — backend dependencies
+> - `server/.cache/` — backend in-memory cache persistence
+> - `.cache/` — Vite build cache
+
 Open http://localhost:5173.
 
 ## Scripts
